@@ -1119,6 +1119,22 @@ function stdPen(x){const S=STD[x.cls&&x.cls.id];if(!S||(x.f&&x.f.kick))return 0;
  if(S.eng&&x.eng){if(S.eng==='run'&&x.eng==='rev')p+=.35;else if(S.eng==='rev'&&x.eng==='run')p+=.35;else if(S.eng==='norun'&&x.eng==='run')p+=.35;}
  const ty=s.tipY||0;if(S.y==='up'&&ty<.05)p+=.2;else if(S.y==='low'&&ty>.25)p+=.2;
  p+=Math.max(0,S.pw[0]-pw,pw-S.pw[1])*.15;return Math.min(1.5,p);}
+/* ========== 샷 기술 선정 기준 (코칭 가이드 · 정리본) ==========
+ [A] 먼저 걸러낸다(배제) — 물리·경로·기하 제약. 다른 득점 길이 남아 있을 때만 뺀다(모두 걸리면 가장 덜 나쁜 길로 안내)
+   A1 자세·스트로크 불가 : 수구가 쿠션에 붙어 큐를 거의 세워야 함, 큐 선 뒤(백스윙 공간)에 다른 공
+   A2 경로 키스 위험 큼  : 흔들어 친 키스 비율 30% 이상 (빈쿠션·얇은 두께처럼 여유가 좁은 샷은 15% 이상)
+   A3 코너 라운드 걸림   : 수구가 2적구 전에 코너 곡선 구간(두 쿠션에서 각각 약 9cm 안)을 맞는 길
+   A4 빈쿠션 이격 부적합 : 수구→첫 쿠션 거리가 수 cm 이내(초밀착)이거나 테이블 폭(1.42m)보다 긴 빈쿠션
+ [B] 남은 길에 점수(순위가 높을수록 비중이 크다)
+   B1 키스 위험         B2 득점 입사각(빅볼 존)·성공 확률   B3 두께 1/4~1/2
+   B4 당점 단순화(중상단 1~2팁 정회전)   B5 세기(보통 중심, 강타 감점)
+   B6 실패 시 배치      : 득점 확률이 70% 미만일 때 빗나가면 세 공이 가운데·한 구역에 뭉쳐 상대에게 빅볼을 주는 길 감점 */
+function exclOf(x){const a=ST.a;if(!a||!x.shot)return '';stancePen(x);if(x.stance==='rail'||x.stance==='block')return 'stance';
+ const ev=x.events||[],thin=x.cut!=null&&x.cut<=.15,kick=(x.f||(x.f=feat(x))).kick;if(x.kiss!=null&&(x.kiss>=.3||((thin||kick)&&x.kiss>=.15)))return 'kiss';
+ const tEnd=x.rule&&x.rule.t!=null?x.rule.t+1e-9:Infinity,CN=.09;for(const e of ev){if(e.t>tEnd)break;if(e.type!=='cushion')continue;if((e.x<CN||e.x>W-CN)&&(e.y<CN||e.y>H-CN))return 'corner';}
+ if(kick){const c0=ordered(a)[0],e0=ev.find(e=>e.type==='cushion');if(e0){const d=Math.hypot(e0.x-c0.x,e0.y-c0.y)-P.R;if(d<.05||d>1.42)return 'bankDist';}}
+ return '';}
+const EXCL_KO={stance:'자세 불가',kiss:'키스 위험',corner:'코너 걸림',bankDist:'빈쿠션 거리'};
 /* ---------- 추천 우선순위 (코칭 가이드) ----------
  1순위 키스 위험 제거   : 수구 궤적과 1적구 이동 경로가 겹치지 않는 길 (흔들어 쳐 본 키스 비율)
  2순위 득점 입사각(빅볼) : 2적구를 정면·쿠션 근처에서 넓게 받는 길 (2적구 맞는 두께 + 성공 확률)
@@ -1134,10 +1150,11 @@ function prio(x){const s=x.shot||{},th=x.cut,kick=(x.f||(x.f=feat(x))).kick,o={}
  const en=x.en!==undefined?x.en:(x.en=entryOf(x));o.e=(1-(x.rob??x.rob9??.5))+(en?Math.max(0,.35-en.full)*1.6-(en.rail&&en.full>.2?.15:0):.2); // 2순위
  o.t=kick||th==null?0:Math.max(0,.25-th)*8*.5+Math.max(0,th-.5)*8*.35+(th<=.13?.6:0)+(th>=.87?.6:0);  // 3순위 (1/8 단위)
  const n=Math.hypot(s.tipX||0,s.tipY||0)/.2;o.p=Math.max(0,n-2.05)*.9+Math.max(0,-(s.tipY||0))/.2*.45+(x.eng==='rev'?.5:0)+((s.tipY||0)<.05&&n>=1?.15:0); // 4순위
- const pw=powerN(s.speed||3);o.s=pw===3?0:pw===4||pw===2?.25:.7;                       // 5순위
+ const pw=powerN(s.speed||3);o.s=pw===3?0:pw===2?.2:pw===4?.3:pw===5?.9:.5;
+ o.f=(x.rob??x.rob9??.5)<.7&&x.sq!=null?(1-x.sq):0;                                 // B6                       // 5순위
  return o;}
-const PW8={k:9,e:4.2,t:1.8,p:1.6,s:.8};
-function prioH(x){const o=prio(x);return o.k*PW8.k+o.e*PW8.e+o.t*PW8.t+o.p*PW8.p+o.s*PW8.s;}
+const PW8={k:9,e:4.2,t:1.8,p:1.6,s:.9,f:.7};
+function prioH(x){const o=prio(x);return o.k*PW8.k+o.e*PW8.e+o.t*PW8.t+o.p*PW8.p+o.s*PW8.s+o.f*PW8.f;}
 function humanH(x){return cheapH(x)+stdPen(x)+prioH(x)+(LV==='adv'&&!POSP?-1.5*(x.pq||0):0);}
 /* 코칭 멘트용: 이 길을 고른 이유(앞 순위부터 잘 맞는 것 두세 개) */
 function prioWhy(x){const o=prio(x),en=x.en,t=[];if(o.k<.1)t.push(['키스 위험이 낮고','키스 위험이 낮아요']);if(en&&(en.full>=.45||en.rail))t.push(en.rail?['2적구를 쿠션 쪽에서 넓게 받고','2적구를 쿠션 쪽에서 넓게 받아요']:['2적구를 두껍게 넓게 받고','2적구를 두껍게 넓게 받아요']);
@@ -1154,6 +1171,11 @@ function pickRoutes(){const a=ST.a,pos=ordered(a),m=G.model||{};
  ST.all.forEach((x,i)=>{if(i>=8||(i>=2&&now()>T_END))return;if(!x.centered&&(i<1||now()<T_END-250)){x.centered=true;const c=centerShot(a,x.shot);if(c){x.shot=c.shot;x.aw=c.aw;x.events=c.r.events;x.rule=c.r.rule;x.pathLength=c.r.pathLength;x.cut=c.r.cut;x.firstTarget=c.r.firstTarget;x.f=null;try{x.cls=P.classify(c.r);}catch(e){}}}
   if(x.rob==null){const q=robustOf(a,x.shot,i<3||now()<T_END-150?27:9);x.rob=q.s;x.kiss=q.p;x.kissK=q.kind;}if(x.eng==null&&(i<3||now()<T_END))x.eng=englishType(a,x.shot);});
  for(const x of ST.all){if(x.rob==null){x.rob=x.rob9;x.kiss=x.kiss??0;}}
+ // [A] 배제: 다른 길이 남을 때만
+ {for(const x of ST.all)x.ex=exclOf(x);const ok=ST.all.filter(x=>!x.ex);ST.excl={};for(const x of ST.all)if(x.ex)ST.excl[x.ex]=(ST.excl[x.ex]||0)+1;
+  if(ok.length)ST.all=ok;else{ST.all.sort((p,q)=>'stance kiss corner bankDist'.indexOf(q.ex)-'stance kiss corner bankDist'.indexOf(p.ex));ST.excl.none=1;}}
+ // [B6] 실패 시 배치: 득점 확률 70% 미만인 앞쪽 후보의 멈춤 자리
+ if(!POSP&&LV!=='adv'){ST.all.sort((p,q)=>humanH(p)-humanH(q));for(const x of ST.all.slice(0,5)){if((x.rob??1)<.7&&x.sq==null&&now()<T_END+600){x.rest=restOf(a,x.shot);x.pq=posQ(a,x.rest);x.dq=defQ(a,x.rest);x.sq=safeQ(a,x.rest);}}}
  if(LV==='adv'||POSP){ST.all.sort((p,q)=>humanH(p)-humanH(q));const top=Math.max(0,...ST.all.map(x=>x.rob||0)),mode=ST.posMode=posModeOf(top);
   for(const x of ST.all.slice(0,8)){if(x.pq==null){x.rest=restOf(a,x.shot);x.pq=posQ(a,x.rest);x.dq=defQ(a,x.rest);x.sq=safeQ(a,x.rest);}
    if(POSP&&!x.posTried&&now()<T_END+1200){x.posTried=true;posSpeed(a,x,mode);}}}
@@ -1217,7 +1239,6 @@ function coachSegs(a){const R=route(a,'rec'),sh=a.sh.rec,tn=shotName(a.r),p=[],q
  if(a.r.kiss!=null){const kp=a.r.kiss;q(kp<.1?'키스 위험은 낮아요.':`키스 위험이 ${kp<.3?'조금 있어요':'높아요'}. ${a.r.kissK==='cue'?'수구가 첫 공과 다시 부딪히지 않게 두께와 세기를 정확히 맞추세요':'맞은 공끼리 부딪힐 수 있으니 두께를 정확히 맞추세요'}.`);}
  if(a.r.kiss!=null&&a.r.kiss>=.3)q('키스가 걱정되면 두께를 조금 더 두껍거나 얇게 바꾸거나, 하단 당점으로 수구 힘을 죽이세요.');
  if(a.r.lib)q('비슷한 배치의 실제 득점 기록을 바탕으로 한 길이에요.');
- {const w=prioWhy(a.r);if(w&&!a.r.approx)q(w);}
  if(POSP&&a.rest){const m=ST.posMode||'atk',z=quadTxt(a);
   if(m==='atk')q(`득점 확률이 높아 다음 공까지 생각해요. ${a.r.posSoft?'득점에 필요한 만큼만 힘을 줘 공이 흩어지지 않게 하세요. ':''}${z} 다음 배치는 ${posWord(a.r.pq||0)}이에요.`);
   else if(m==='mid')q(`득점이 먼저예요. 빗나가도 세 공이 가운데 뭉치지 않게 힘을 조절하세요. ${z}`);
@@ -1245,7 +1266,7 @@ function restTxt(a){const o=[0,1,2].filter(b=>b!==a.cue).map(b=>a.rest[b]),mx=(o
  return `두 목적구가 가로 ${px}, 세로 ${py} 포인트 근처에 ${gap<6?'공 '+Math.max(1,Math.round(gap))+'개 간격으로 모이고':'약 '+(d*100/10|0)*10+'cm 떨어져 서고'} 수구는 가로 ${(a.rest[a.cue][0]/(W/8)).toFixed(1)}, 세로 ${(a.rest[a.cue][1]/(H/4)).toFixed(1)} 포인트에 서요`;}
 let HL=null;
 function coachMsg(quiet){const a=ST.a,tok=ST.tok,rw=rows(a,'rec');{const S=STD[a.r.cls&&a.r.cls.id];if(S&&!(a.r.f&&a.r.f.kick))rw.push(['표준 세팅 · 흔한 실패',`두께 ${Math.round(S.th[0]*8)}/8~${Math.round(S.th[1]*8)}/8 · 세기 ${S.pw[0]===S.pw[1]?S.pw[0]:S.pw[0]+'~'+S.pw[1]}단계 · 실패: ${S.fail}`,'wide']);}if(a.r.rob!=null)rw.splice(4,0,['성공 확률 (기대 득점률)',Math.round(a.r.rob*100)+'% · '+(a.r.rob>=.7?'높음':a.r.rob>=.4?'보통':'낮음 · 정확히 쳐야 함')]);if(a.r.kiss!=null)rw.splice(4,0,['키스 확률',Math.round(a.r.kiss*100)+'% · '+kissWord(a.r.kiss)+(a.r.kiss>=.1?(a.r.kissK==='cue'?' (수구↔1적구)':' (적구끼리)'):'')]);
- if(POSP&&a.r.pq!=null){const m=ST.posMode||'atk';rw.splice(5,0,['포지션 플레이',POS_KO[m]+' · '+(m==='def'?'수비 배치 '+posWord(a.r.dq||0):m==='mid'?'안전 '+posWord(a.r.sq??.5):'다음 배치 '+posWord(a.r.pq))+(a.r.posSoft?' · 세기 낮춤':'')]);}const sg=coachSegs(a);rw.unshift(['테이블 컨디션',condName()+' · '+COND[condKey()].tip]);setMsg('rec',`배치 ${ST.n} · 🎓 ${a.r.approx?'근사 길':(LV==='adv'?'Advanced':'Basic')+' 추천샷'} · 수구 ${BALL_KO[a.cue]}${a.r.lib?' · 실제 기록 기반':''}`,sg.map((x,k)=>`<span data-s="${k}" class="${x.hl?'pt':''}">${esc(x.t)}</span>`).join(' '),rw);badge('coach','🎓 '+(LV==='adv'?'Advanced':'Basic')+' · '+BALL_KO[a.cue]);
+ if(POSP&&a.r.pq!=null){const m=ST.posMode||'atk';rw.splice(5,0,['포지션 플레이',POS_KO[m]+' · '+(m==='def'?'수비 배치 '+posWord(a.r.dq||0):m==='mid'?'안전 '+posWord(a.r.sq??.5):'다음 배치 '+posWord(a.r.pq))+(a.r.posSoft?' · 세기 낮춤':'')]);}{const e=ST.excl||{},t=Object.keys(EXCL_KO).filter(k=>e[k]).map(k=>EXCL_KO[k]+' '+e[k]);if(t.length)rw.push(['추천에서 뺀 길',t.join(' · ')+(e.none?' (모두 걸려 가장 나은 길 안내)':''),'wide']);}const sg=coachSegs(a);rw.unshift(['테이블 컨디션',condName()+' · '+COND[condKey()].tip]);setMsg('rec',`배치 ${ST.n} · 🎓 ${a.r.approx?'근사 길':(LV==='adv'?'Advanced':'Basic')+' 추천샷'} · 수구 ${BALL_KO[a.cue]}${a.r.lib?' · 실제 기록 기반':''}`,sg.map((x,k)=>`<span data-s="${k}" class="${x.hl?'pt':''}">${esc(x.t)}</span>`).join(' '),rw);badge('coach','🎓 '+(LV==='adv'?'Advanced':'Basic')+' · '+BALL_KO[a.cue]);
  if(quiet)return Promise.resolve();
  return (async()=>{for(let k=0;k<sg.length;k++){await waitPlay();if(tok!==ST.tok)break;if(sg[k].cond&&CSAID===condKey()+'|'+CND)continue;const ps=PSEQ;HL=sg[k].hl||null;document.querySelectorAll('#msgT span[data-s]').forEach(e=>e.classList.toggle('on',+e.dataset.s===k));
    const sp=say(sg[k].t,{hl:!!sg[k].hl,reset:k===0,head:$('msgH').textContent});if(SAY_ON)await sp;else await sleep(PH.n>0?phEst(sg[k].t):(sg[k].hl?900:0));if(PSEQ!==ps&&SAY_ON)k--;}
