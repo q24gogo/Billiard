@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1018">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="4Q 당구">
+<link rel="manifest" id="mf">
+<title>4Q 당구 게임 v1.2A</title>
+<style>
+:root{--bg:#0a1018;--panel:#111a25;--line:#22313f;--text:#e9eef5;--muted:#8ea0b2;--mint:#6ff0c2;--gold:#ffd166;--edge:#7cc4ff;--me:#f4f7ef;--ai:#f8cc35}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:#162231;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.35;cursor:default}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:'h' 's' 'c';grid-template-columns:minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app.rotP{grid-template-rows:auto minmax(0,1fr) auto}
+header{grid-area:h;display:flex;align-items:center;gap:6px;padding:4px 8px 3px;min-width:0}
+#logo{width:28px;height:28px;border-radius:7px;flex:none}
+.brand{font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap}.ver{font-size:10.5px;color:var(--mint);border:1px solid #2a5a4a;border-radius:8px;padding:0 6px;margin-left:5px;font-weight:700;vertical-align:1px}
+.modes{margin-left:auto;display:flex;background:#0f1822;border:1px solid var(--line);border-radius:11px;padding:2px;gap:2px}
+.modes button{border:0;min-height:28px;padding:1px 9px;border-radius:9px;background:transparent;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.modes button.on{background:#1c3a33;color:var(--mint)}
+.iconb{min-height:32px;width:34px;padding:0;font-size:15px;flex:none}
+#stage{grid-area:s;position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(6,14,20,.9);border:2px solid var(--mint);border-radius:18px;padding:10px 22px;font-size:26px;font-weight:900;color:var(--mint);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3;white-space:nowrap}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#banner.no{border-color:#ffb4a0;color:#ffb4a0}#banner.ai{border-color:var(--ai);color:var(--ai)}
+.stb{position:absolute;z-index:2;min-height:30px;padding:0 9px;border-radius:15px;font-weight:800;font-size:13px;background:rgba(6,12,18,.78)}
+#nCo{right:6px;bottom:6px}
+#ctl{grid-area:c;display:flex;flex-direction:column;gap:6px;padding:4px 8px 8px;min-height:0;min-width:0}
+/* 점수판 한 줄 */
+#board{display:flex;gap:6px;align-items:stretch;flex:none}
+.pl{flex:1 1 0;display:flex;align-items:center;gap:6px;background:var(--panel);border:1.5px solid var(--line);border-radius:11px;padding:2px 9px;min-width:0;height:36px;white-space:nowrap}
+.pl .bd{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid #0007}
+.pl .nm{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.pl b{margin-left:auto;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}.pl .t{font-size:11.5px;color:var(--muted);font-weight:700}
+.pl.turn{border-color:var(--mint);background:#0f2721}.pl.ai.turn{border-color:var(--ai);background:#2a2410}
+.mid{flex:none;display:flex;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);font-weight:700;background:#0f1822;border:1px solid var(--line);border-radius:11px;padding:0 8px;white-space:nowrap}.mid b{color:var(--text);font-size:14px}
+/* 조작 판 */
+.pad{position:relative;background:rgba(10,16,24,.9);border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;min-width:0;min-height:0}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.pad .lb{position:absolute;left:6px;top:4px;z-index:1;font-size:12px;font-weight:700;color:#c9d6e2;background:rgba(6,12,18,.78);border-radius:8px;padding:0 7px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+.lb b,#tabs b{color:var(--mint);font-weight:800}
+.rst{position:absolute;right:5px;bottom:5px;z-index:1;min-height:34px;width:34px;padding:0;border-radius:50%;font-size:16px}
+.thb{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:space-between;padding:0 5px;pointer-events:none;z-index:1}.thb button{pointer-events:auto;min-height:38px;width:44px;padding:0;font-size:15px;border-radius:10px}
+#shot{flex:none;border-radius:14px;background:linear-gradient(180deg,#2bd39a,#12a072);border:0;color:#04251a;font-weight:900;font-size:21px;letter-spacing:1px;box-shadow:0 6px 16px rgba(18,160,114,.35)}
+#shot small{display:block;font-size:11px;font-weight:700;letter-spacing:0;opacity:.8}#shot:disabled{background:#1b2a33;color:#6d7f90;box-shadow:none}
+#loupe{position:fixed;display:none;width:108px;height:108px;z-index:40;pointer-events:none;border-radius:50%;box-shadow:0 8px 22px #000a}
+/* 안 A: 당점 | 두께 나란히 + 아래 세기 · 샷 줄(사이 16px) */
+.mA #pads{flex:1 1 auto;display:grid;grid-template-columns:1fr 1.3fr;gap:6px;min-height:110px}
+.mA #bar{flex:none;display:flex;gap:16px;height:60px}.mA #pdPw{flex:1}.mA #shot{width:100px}.mA #pdPw .lb{top:50%;transform:translateY(-50%);background:none;white-space:normal;width:62px;line-height:1.2;padding:0 2px 0 4px}
+/* 안 B: 두께/당점/세기 탭 + 하나씩 크게 + 오른쪽 샷 고정 */
+.mB #tabs{display:flex;gap:5px;flex:none}.mB #tabs button{flex:1 1 0;min-width:0;min-height:38px;font-size:12.5px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9d6e2}.mB #tabs button.on{border-color:var(--mint);background:#10241f}
+.mB #main{flex:1 1 auto;display:flex;gap:8px;min-height:120px}.mB #pads{flex:1;position:relative;min-width:0}.mB #pads .pad{position:absolute;inset:0;display:none}.mB #pads .pad.on{display:block}.mB .pad .lb{display:none}
+.mB #shot{width:86px}
+/* 끝·설정 시트 */
+#info{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#info.on{display:flex}
+#info .bx{background:#111a25;border:1px solid var(--line);border-radius:18px 18px 0 0;width:min(560px,100%);max-height:88%;overflow:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom))}
+#info h3{margin:0 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.lab{font-size:12.5px;color:var(--muted);margin:6px 0 3px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}.seg button{flex:1;min-height:40px;font-size:13.5px;font-weight:700}.seg button.on{border-color:var(--mint);background:#10241f;color:var(--mint)}
+.big{width:100%;min-height:48px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#2bd39a,#12a072);border:0;color:#04251a;border-radius:14px}
+.seg .sw{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid #0008}
+.muted{color:var(--muted)}.small{font-size:13px;line-height:1.6}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.t td,table.t th{border-bottom:1px solid #22313f;padding:4px;text-align:left}table.t th{color:var(--muted);font-weight:600}
+#start{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#16324a,#0a1018 70%);display:flex;align-items:center;justify-content:center;text-align:center}
+#start.off{display:none}#start img{width:96px;height:96px;border-radius:20px;box-shadow:0 10px 30px #0008}#start h1{margin:14px 0 4px;font-size:26px}#start p{margin:0 14px 22px;color:var(--muted)}
+#bGo{min-width:220px;min-height:58px;font-size:20px;font-weight:900;border:0;border-radius:16px;background:linear-gradient(180deg,#2bd39a,#12a072);color:#04251a;box-shadow:0 8px 22px rgba(18,160,114,.4)}#start small{display:block;margin-top:12px;color:#6d7f90}
+@media (max-width:430px){.brand .tx{display:none}.modes button{padding:1px 7px}.iconb{width:31px}}
+/* 세로 화면 + 테이블 가로: 당점·두께 판을 공 크기에 맞게 줄이고, 남는 높이는 점수판·세기·샷과 사이 간격으로 */
+#app.port:not(.rotP) #ctl{justify-content:space-evenly}
+#app.port:not(.rotP).mA #pads{flex:none;height:var(--padH,auto)}
+#app.port:not(.rotP).mA #bar{height:var(--barH,60px)}
+#app.port:not(.rotP) .pl{height:var(--plH,36px)}#app.port:not(.rotP) .pl b{font-size:calc(var(--plH,36px)*.5)}
+#app.port:not(.rotP) .mid{padding:0 6px}#app.port:not(.rotP) .mid b{font-size:calc(var(--plH,36px)*.36)}
+/* 가로 화면: 왼쪽 = 메뉴 줄(위) · 테이블 · 점수판(아래) / 오른쪽 = 당점 · 두께 · 세기 · 샷 크게 */
+#app.land{grid-template-columns:minmax(0,1fr) var(--colW,clamp(320px,45vw,640px));grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'h c' 's c' 'b c'}
+#app.land #bView{display:none}
+#app.land header{padding:4px 8px 2px}#app.land #stage{margin:2px 4px}
+#app.land #board{grid-area:b;padding:2px 8px 6px;min-width:0}#app.land .pl{height:40px}#app.land .pl b{font-size:22px}#app.land .pl .nm{font-size:13.5px}#app.land .mid{font-size:12.5px}#app.land .mid b{font-size:16px}
+#app.land #ctl{padding:8px 8px 8px 9px;gap:8px}
+/* 가로 화면 경계 손잡이: 좌우로 끌면 테이블 / 조작 칸 너비가 바뀜 (두 번 누르면 처음 크기) */
+#split{display:none;position:absolute;top:0;bottom:0;width:22px;z-index:5;cursor:col-resize;touch-action:none}
+#app.land #split{display:block}
+#split::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:64px;transform:translate(-50%,-50%);border-radius:3px;background:#3a5068;box-shadow:0 0 0 1px #0a1018}
+#split:hover::after,#split.on::after{background:var(--mint);height:96px}
+#app.land.mA #pads{gap:8px}#app.land.mA #pads.stk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+@media (max-aspect-ratio:7/4){#app.land{grid-template-columns:minmax(0,1fr) var(--colW,clamp(320px,38vw,560px))}}
+#app.land.mA #bar{height:clamp(66px,25vh,140px);gap:12px}
+#app.land.mA #shot{width:clamp(110px,13vw,180px);max-width:34%;font-size:clamp(24px,7.5vh,38px)}
+#app.land .pad .lb{font-size:14.5px;top:5px}#app.land.mA #pdPw .lb{font-size:14.5px;top:50%}
+#app.land .rst{min-height:40px;width:40px;font-size:18px}#app.land .thb button{min-height:42px;width:50px;font-size:17px}
+@media (orientation:landscape) and (max-height:430px){.brand .tx{display:none}}
+</style>
+</head>
+<body>
+<div id="app" class="mA">
+ <header>
+  <img id="logo" alt="4Q" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338b6ff'/><stop offset='1' stop-color='%231f5ca6'/></linearGradient></defs><rect width='96' height='96' rx='20' fill='url(%23g)'/><circle cx='22' cy='74' r='9' fill='%23ef4f57'/><circle cx='74' cy='22' r='9' fill='%23f8cc35'/><text x='48' y='62' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23fff'>4Q</text></svg>">
+  <div class="brand"><span class="tx">4Q 당구 게임</span><span class="ver">v1.2A</span></div>
+  <div class="modes" id="modes"><button data-m="ai" class="on">AI 대전</button><button data-m="online">온라인</button></div>
+  <button class="iconb" id="bView" title="테이블 가로/세로">▭</button><button class="iconb" id="bFs" title="전체 화면">⛶</button>
+  <button class="iconb" id="bSay" title="음성 켜기/끄기">🔊</button>
+  <button class="iconb" id="bSet" title="경기 설정 · 새 경기">⚙️</button>
+ </header>
+ <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><button class="stb" id="nCo" title="AI 추천 샷 다시 보기">🎓 추천</button></div>
+ <div id="split" title="좌우로 끌어 크기 조정 · 두 번 누르면 처음 크기"></div>
+ <div id="ctl">
+  <div id="board">
+   <div class="pl me" id="pMe"><span class="bd" style="background:var(--me)"></span><span class="nm">나</span><b id="sMe">0</b><span class="t" id="tMe">/100</span></div>
+   <div class="mid"><b id="sInn">1</b>이닝 · 연속 <b id="sRun">0</b></div>
+   <div class="pl ai" id="pAi"><span class="bd" style="background:var(--ai)"></span><span class="nm" id="nmAi">AI</span><b id="sAi">0</b><span class="t" id="tAi">/100</span></div>
+  </div>
+  <div id="pads"><div class="pad" id="pdTip"><div class="lb" id="lbTip"></div><canvas id="cTip"></canvas><button class="rst" id="bTipR" title="당점 정중앙">↺</button></div><div class="pad" id="pdTh"><div class="lb" id="lbTh"></div><canvas id="cTh"></canvas><div class="thb"><button id="nL" title="두께 미세 조정">◀</button><button id="nR" title="두께 미세 조정">▶</button></div></div></div>
+  <div id="bar"><div class="pad" id="pdPw"><div class="lb" id="lbPw"></div><canvas id="cPw"></canvas></div><button id="shot" disabled>샷</button></div>
+ </div>
+</div>
+<canvas id="loupe"></canvas>
+<div id="info"><div class="bx" id="infoBx"></div></div>
+<div id="start"><div class="sb"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338b6ff'/><stop offset='1' stop-color='%231f5ca6'/></linearGradient></defs><rect width='96' height='96' rx='20' fill='url(%23g)'/><circle cx='22' cy='74' r='9' fill='%23ef4f57'/><circle cx='74' cy='22' r='9' fill='%23f8cc35'/><text x='48' y='62' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23fff'>4Q</text></svg>" alt="4Q"><h1>4Q 당구 게임</h1><p>4구 AI 대전 · 나 = 흰 공 · AI = 노란공 · 빨간공 두 개를 맞히면 10점</p><button id="bGo">▶ 경기 시작</button><small>누르면 전체 화면으로 시작해요</small></div></div>
+<script>/* Q4Phys — 4구 당구 2D 물리 시뮬레이터 (코칭 교정·추천용)
+   단위: m, s. 좌표 y 아래 방향(영상과 같음). 공 4개(0 흰 · 1 노랑 · 2,3 빨강).
+   모델: 천 위 미끄럼(μs)→구름(μr) 전환, 상하 회전(밀기·끌기), 좌우 회전(쿠션 반사각 변화),
+        쿠션 반발(ec)·마찰(μc)·회전 일부 반전, 공-공 반발(eb). 충돌은 스텝 안에서 정확한 충돌 시각으로 처리. */
+(function (root) {
+'use strict';
+const DEF = { R: 0.03275, W: 2.62, H: 1.31, g: 9.81, mus: 0.12, mur: 0.007, spz: 9, ec: 0.65, ech: 0.55, muc: 0.4, crev: 0.5, eb: 0.94, dt: 1 / 400, dtRoll: 1 / 50, tmax: 12 };
+function mk(P) { return Object.assign({}, DEF, P || {}); }
+// 상태: Float64Array per ball [x,y,vx,vy,wx,wy,wz]
+function newState(pos) { return pos.map(p => ({ x: p[0], y: p[1], vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, mv: false })); }
+/* 큐 타격: ang(rad), V(m/s), a(좌우 당점, +오른쪽, R 단위), b(상하 당점, +위, R 단위) */
+function strike(st, cue, ang, V, a, b, P) {
+  const B = st[cue], dx = Math.cos(ang), dy = Math.sin(ang), R = P.R;
+  B.vx = V * dx; B.vy = V * dy;
+  const k = 2.5 * b * V;                     // 회전 속도 등가(자연 구름 = b 0.4)
+  B.wy = -(k * dx) / R; B.wx = (k * dy) / R;
+  B.wz = -2.5 * a * V / R; B.mv = true;      // 오른쪽 당점 = 위에서 보면 반시계 회전(화면 y 아래 좌표에선 음수)
+}
+function cloth(B, dt, P) {
+  const R = P.R, ux = B.vx + R * B.wy, uy = B.vy - R * B.wx, u = Math.hypot(ux, uy), fs = P.mus * P.g;
+  if (u > 1e-4) {
+    if (u <= 3.5 * fs * dt) { B.vx -= ux / 3.5; B.vy -= uy / 3.5; B.wy = -B.vx / R; B.wx = B.vy / R; }
+    else { const ax = -fs * ux / u, ay = -fs * uy / u; B.vx += ax * dt; B.vy += ay * dt; B.wx += 2.5 / R * (-ay) * dt; B.wy += 2.5 / R * ax * dt; }
+  } else {
+    const v = Math.hypot(B.vx, B.vy), dv = P.mur * P.g * dt;
+    if (v <= dv) { B.vx = B.vy = B.wx = B.wy = 0; } else { const f = (v - dv) / v; B.vx *= f; B.vy *= f; B.wy = -B.vx / R; B.wx = B.vy / R; }
+  }
+  const dz = P.spz * dt; B.wz = Math.abs(B.wz) <= dz ? 0 : B.wz - Math.sign(B.wz) * dz;
+  if (!B.vx && !B.vy && Math.hypot(B.wx, B.wy) < 1e-3) { B.wx = B.wy = 0; B.mv = Math.abs(B.wz) > 0.5 && false; }
+}
+function cushion(B, nx, ny, P) {
+  const R = P.R, vn = B.vx * nx + B.vy * ny; if (vn <= 0) return 0;
+  const e = P.ec - (P.ec - P.ech) * Math.min(1, vn / 4);       // 빠를수록 반발 작음
+  const Jn = (1 + e) * vn; B.vx -= Jn * nx; B.vy -= Jn * ny;
+  const tx = -ny, ty = nx, s = B.vx * tx + B.vy * ty + R * B.wz;
+  let Jt = -s / 3.5; const lim = P.muc * Jn; if (Jt > lim) Jt = lim; else if (Jt < -lim) Jt = -lim;
+  B.vx += Jt * tx; B.vy += Jt * ty; B.wz += 2.5 * Jt / R;
+  // 밀기·끌기 회전 중 쿠션 쪽 성분 일부 반전
+  let rx = -R * B.wy, ry = R * B.wx; const rn = rx * nx + ry * ny; rx -= (1 + P.crev) * rn * nx; ry -= (1 + P.crev) * rn * ny; B.wy = -rx / R; B.wx = ry / R;   // v1.47 실제 경기 841샷 재현 오차 비교로 결정(평균 9.0cm, 감쇠판 9.5cm)
+  return vn;
+}
+function collide(A, B, P) {
+  const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1e-9, nx = dx / d, ny = dy / d, vn = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
+  if (vn <= 0) return 0; const J = (1 + P.eb) / 2 * vn; A.vx -= J * nx; A.vy -= J * ny; B.vx += J * nx; B.vy += J * ny; A.mv = B.mv = true; return vn;
+}
+/* 시뮬레이션. opt: {cue, stopOn(ev)→true면 중단, rec: 프레임 기록 간격(s)} → {ev:[{t,k:'b'|'c',i,j|rail}], st, t, frames} */
+function run(pos, shot, P, opt) {
+  P = P || DEF; opt = opt || {}; const st = newState(pos), cue = shot.cue, R = P.R, dt = P.dt, n = st.length, ev = [], fr = [];
+  strike(st, cue, shot.ang, shot.V, shot.a || 0, shot.b || 0, P);
+  let t = 0, nextRec = 0; const recDt = opt.rec || 0;
+  const W = P.W, H = P.H;
+  while (t < P.tmax) {
+    if (recDt && t >= nextRec - 1e-9) { fr.push(st.map(B => [B.x, B.y])); nextRec += recDt; }
+    let any = false; for (const B of st) if (B.mv) { any = true; break; }
+    if (!any) break;
+    if (opt.quick && !st[cue].mv) break;          // 빠른 판정: 수구가 멈추면 끝
+    // 스텝: 미끄러지는 공이 있으면 짧게, 모두 굴러가면 길게(구름 감속은 선형이라 정확)
+    let sl = false; for (const B of st) if (B.mv && Math.hypot(B.vx + R * B.wy, B.vy - R * B.wx) > 1e-4) { sl = true; break; }
+    const h = sl ? dt : P.dtRoll;
+    if (recDt && h > recDt) { /* 기록 간격 유지 */ }
+    const hh = recDt ? Math.min(h, Math.max(1e-4, nextRec - t)) : h;
+    // 이동 + 충돌(스텝 안 가장 이른 충돌부터 처리)
+    let rem = hh, guard = 0;
+    while (rem > 1e-9 && guard++ < 12) {
+      let tHit = rem, hit = null;
+      for (let i = 0; i < n; i++) { const A = st[i]; if (!A.mv) continue;
+        if (A.vx < 0) { const tt = (R - A.x) / A.vx; if (tt < tHit && tt >= -1e-9) { tHit = Math.max(0, tt); hit = { c: i, nx: -1, ny: 0, rail: 'L' }; } }
+        else if (A.vx > 0) { const tt = (W - R - A.x) / A.vx; if (tt < tHit && tt >= -1e-9) { tHit = Math.max(0, tt); hit = { c: i, nx: 1, ny: 0, rail: 'R' }; } }
+        if (A.vy < 0) { const tt = (R - A.y) / A.vy; if (tt < tHit && tt >= -1e-9) { tHit = Math.max(0, tt); hit = { c: i, nx: 0, ny: -1, rail: 'T' }; } }
+        else if (A.vy > 0) { const tt = (H - R - A.y) / A.vy; if (tt < tHit && tt >= -1e-9) { tHit = Math.max(0, tt); hit = { c: i, nx: 0, ny: 1, rail: 'B' }; } }
+        for (let j = 0; j < n; j++) { if (j === i) continue; const B = st[j]; if (B.mv && j < i) continue;
+          const px = B.x - A.x, py = B.y - A.y, wx = B.vx - A.vx, wy = B.vy - A.vy, a2 = wx * wx + wy * wy; if (a2 < 1e-12) continue;
+          const bq = px * wx + py * wy; if (bq >= 0) continue; const c = px * px + py * py - 4 * R * R, disc = bq * bq - a2 * c; if (disc < 0) continue;
+          const tt = c <= 0 ? 0 : (-bq - Math.sqrt(disc)) / a2; if (tt < tHit && tt >= -1e-9) { tHit = Math.max(0, tt); hit = { b: [i, j] }; } } }
+      for (const B of st) if (B.mv) { B.x += B.vx * tHit; B.y += B.vy * tHit; }
+      rem -= tHit;
+      if (hit) { const tE = t + (hh - rem);
+        if (hit.b) { const [i, j] = hit.b, A = st[i], Bb = st[j], pre = { ax: A.x, ay: A.y, avx: A.vx, avy: A.vy, bx: Bb.x, by: Bb.y, bvx: Bb.vx, bvy: Bb.vy }; if (collide(A, Bb, P) > 0) ev.push(Object.assign({ t: tE, k: 'b', i, j }, pre)); }
+        else { const B = st[hit.c]; const v = cushion(B, hit.nx, hit.ny, P); B.x = Math.min(W - R, Math.max(R, B.x)); B.y = Math.min(H - R, Math.max(R, B.y)); if (v > 0) ev.push({ t: tE, k: 'c', i: hit.c, rail: hit.rail }); }
+        if (opt.stopOn && opt.stopOn(ev, ev[ev.length - 1], st)) return { ev, st, t: tE, frames: fr, stopped: true };
+      } else break;
+    }
+    for (const B of st) if (B.mv) { cloth(B, hh, P); if (!B.vx && !B.vy) B.mv = false; }
+    t += hh;
+  }
+  if (recDt) fr.push(st.map(B => [B.x, B.y]));
+  return { ev, st, t, frames: fr };
+}
+/* 4구 결과: 수구가 빨간공 둘을 맞히면 득점, 상대 공(W2)을 맞히면 파울 */
+function outcome(ev, cue) {
+  const w2 = 1 - cue, hits = [], kiss = []; let foul = false, tR2 = null, cushB = 0, firstC = null, cueDoubleHit = false;
+  for (const e of ev) {
+    if (e.k === 'b') { const o = e.i === cue ? e.j : e.j === cue ? e.i : null;
+      if (o != null) { if (firstC == null) firstC = o; if (o === w2) { foul = true; } else if (!hits.includes(o)) { hits.push(o); if (hits.length === 2 && tR2 == null) tR2 = e.t; } else if (tR2 == null) { cueDoubleHit = true; kiss.push(e); } }   // 득점 전 이미 맞힌 제1적구와 수구가 재충돌(더블 키스)
+      else if (tR2 == null) kiss.push(e); }
+    else if (e.k === 'c' && e.i === cue && tR2 == null) cushB++;
+  }
+  return { score: hits.length === 2 && !foul, foul, hits, tR2, kiss: kiss.length, cueDoubleHit, firstC };
+}
+const api = { DEF, mk, run, outcome, strike };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Q4Phys = api;
+})(typeof self !== 'undefined' ? self : this);
+
+/* Q4PSearch — 물리 시뮬레이션으로 4구 코칭 해 찾기 (워커에서도 돌아감; Q4Phys 필요)
+   입력 job: { pos:[[x,y]×4] (m), cue, P (물리 계수), act:{ang,V,track:[{t,row}]} }
+   출력: { act:{shot,err,out}, fix, rec, n } — 각 해 = {shot:{ang,V,a,b}, robust, next, gather, kiss, cush, ty, frames, ev} */
+(function (root) {
+'use strict';
+const Ph = root.Q4Phys || (typeof require !== 'undefined' ? require('./phys4.js') : null);
+const DEG = Math.PI / 180;
+function stopFoul(cue) { const w2 = 1 - cue; return (ev, e) => e.k === 'b' && ((e.i === cue && e.j === w2) || (e.j === cue && e.i === w2)); }
+function stopQuick(cue) { const w2 = 1 - cue; return (ev, e) => { if (e.k !== 'b' || (e.i !== cue && e.j !== cue)) return false; const o = e.i === cue ? e.j : e.i; if (o === w2) return true;
+  const hs = new Set(); for (const x of ev) if (x.k === 'b' && (x.i === cue || x.j === cue)) { const q = x.i === cue ? x.j : x.i; if (q >= 2) hs.add(q); } return hs.size === 2; }; }
+function sim(job, shot, rec) { return Ph.run(job.pos, Object.assign({ cue: job.cue }, shot), job.P, rec ? { stopOn: stopFoul(job.cue), rec } : { stopOn: stopQuick(job.cue), quick: true }); }
+function ok(job, shot) { const o = sim(job, shot); const r = Ph.outcome(o.ev, job.cue); return { r, o }; }
+/* 실제 샷 재현: 추적 궤적과 가장 가까운 (각도·세기·당점) */
+function fitAct(job) {
+  const a0 = job.act; if (!a0 || !a0.track || !a0.track.length) return null; const frDt = 0.05; let best = null;
+  const err = out => { let e = 0, n = 0; for (const m of a0.track) { const fr = out.frames[Math.min(out.frames.length - 1, Math.round(m.t / frDt))];
+    for (let i = 0; i < 4; i++) { if (!m.row[i]) continue; const w = i === job.cue ? 1 : 0.5; e += w * Math.min(0.5, Math.hypot(fr[i][0] - m.row[i][0], fr[i][1] - m.row[i][1])); n += w; } } return n ? e / n : 9; };
+  const As = [-0.45, -0.2, 0, 0.2, 0.45], Bs = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6], Gs = [-0.8, -0.4, 0, 0.4, 0.8];
+  const Vs = [...[0.85, 1, 1.15, 1.35, 1.6, 1.9].map(x => Math.min(6.5, x * a0.V)), ...[1, 1.6, 2.4, 3.4, 4.6].filter(v => v > a0.V * 2.1 || v < a0.V * 0.75)].filter((v, i, A) => A.indexOf(v) === i);
+  for (const a of As) for (const b of Bs) for (const V of Vs) for (const ga of Gs) {
+    const shot = { ang: a0.ang + ga * DEG, V, a, b }, out = Ph.run(job.pos, Object.assign({ cue: job.cue }, shot), job.P, { rec: frDt }), e = err(out);
+    if (!best || e < best.err) best = { err: e, shot }; }
+  // 미세 조정
+  const s0 = best.shot;
+  for (const ga of [-0.2, 0, 0.2]) for (const db of [-0.1, 0, 0.1]) for (const vs of [0.95, 1, 1.05]) { if (!ga && !db && vs === 1) continue;
+    const shot = { ang: s0.ang + ga * DEG, V: s0.V * vs, a: s0.a, b: s0.b + db }, out = Ph.run(job.pos, Object.assign({ cue: job.cue }, shot), job.P, { rec: frDt }), e = err(out);
+    if (e < best.err) best = { err: e, shot }; }
+  return best;
+}
+/* 해 평가: 흔들림(각도·세기·당점 오차)에도 득점하는가 + 쫑 + 다음 샷 쉬움(공 모임) */
+function robust(job, s) {
+  const P = [[0.5, 1, 0, 0], [-0.5, 1, 0, 0], [1, 1, 0, 0], [-1, 1, 0, 0], [0, 0.9, 0, 0], [0, 1.1, 0, 0], [0, 1, 0.15, 0], [0, 1, -0.15, 0], [0, 1, 0, 0.2], [0, 1, 0, -0.2]];
+  let n = 0, kz = 0; for (const [da, vs, db, dA] of P) { const { r } = ok(job, { ang: s.ang + da * DEG, V: s.V * vs, a: s.a + dA, b: s.b + db }); if (r.score) n++; if (r.kiss) kz++; }
+  return { robust: n / P.length, kissR: kz / P.length };
+}
+function nextEase(job, st) {   // 득점 뒤 같은 선수가 이어서 칠 때 쉬운 정도 (작은 격자에서 득점 비율)
+  const pos = st.map(B => [B.x, B.y]), j2 = { pos, cue: job.cue, P: job.P }; let n = 0, m = 0;
+  for (let a = 0; a < 360; a += 1.5) for (const [V, b] of [[1.6, 0.3], [2.4, -0.3]]) { m++; if (ok(j2, { ang: a * DEG, V, a: 0, b }).r.score) n++; }
+  return n / m;
+}
+function gather(job, st) { const c = job.cue, p = i => st[i]; let mx = 0; for (const [i, j] of [[c, 2], [c, 3], [2, 3]]) mx = Math.max(mx, Math.hypot(p(i).x - p(j).x, p(i).y - p(j).y)); return mx; }
+function describe(job, s, o) {
+  const cue = job.cue, ev = o.ev, r = Ph.outcome(ev, cue); let t1 = null, r1 = null, tR1 = null; const cus = [];
+  for (const e of ev) { if (e.k === 'b' && (e.i === cue || e.j === cue)) { const ob = e.i === cue ? e.j : e.i; if (t1 == null) t1 = e.t; if (ob >= 2 && r1 == null) { r1 = ob; tR1 = e.t; } } if (e.k === 'c' && e.i === cue) cus.push(e); }
+  const before = cus.filter(e => t1 == null || e.t < t1).length, between = tR1 == null ? 0 : cus.filter(e => e.t > tR1 && (r.tR2 == null || e.t < r.tR2)).length;
+  return { r, r1, before, between, rails: cus.filter(e => r.tR2 == null || e.t <= r.tR2).map(e => e.rail) };
+}
+/* 넓은 탐색: 각도 × 세기 × 상하 × 좌우 */
+function scan(job, opt) {
+  opt = opt || {}; const out = [], stepA = opt.stepA || 1.5, Vs = opt.Vs || [1.3, 2.1, 3.1, 4.3], Bs = opt.Bs || [-0.5, -0.2, 0.15, 0.45], As = opt.As || [-0.4, 0, 0.4];
+  let n = 0;
+  for (let a = 0; a < 360; a += stepA) for (const V of Vs) for (const b of Bs) for (const sa of As) { n++;
+    const shot = { ang: a * DEG, V, a: sa, b }, { r, o } = ok(job, shot); if (r.score) out.push({ shot, o, r }); if (opt.prog && n % 2000 === 0) opt.prog(n); }
+  return { sols: out, n };
+}
+function local(job, s0, span, opt) {   // 실제 샷 주변(교정용)
+  const out = []; let n = 0;
+  for (let da = -span; da <= span + 1e-9; da += 0.25) for (const vs of [0.8, 1, 1.25, 1.55]) for (const db of [-0.45, -0.2, 0, 0.2, 0.45]) for (const dA of [-0.3, 0, 0.3]) { n++;
+    const shot = { ang: s0.ang + da * DEG, V: Math.min(6, s0.V * vs), a: Math.max(-0.5, Math.min(0.5, s0.a + dA)), b: Math.max(-0.6, Math.min(0.6, s0.b + db)) }, { r, o } = ok(job, shot);
+    if (r.score) out.push({ shot, o, r, d: Math.abs(da) / 1.5 + Math.abs(vs - 1) * 1.2 + Math.abs(db) / 0.25 + Math.abs(dA) / 0.3 }); }
+  return { sols: out, n };
+}
+function info(job, shot) {   // 전체 시뮬레이션: 프레임(1/30 s)·이벤트·두께·꺾인 각·샷 종류
+  const cue = job.cue, R = job.P.R, full = Ph.run(job.pos, Object.assign({ cue }, shot), job.P, { rec: 1 / 30 }), de = describe(job, shot, full);
+  const fc = full.ev.find(e => e.k === 'b' && (e.i === cue || e.j === cue)); let cut = null, defl = null;
+  if (fc) { const me = fc.i === cue, cx = me ? fc.ax : fc.bx, cy = me ? fc.ay : fc.by, vx = me ? fc.avx : fc.bvx, vy = me ? fc.avy : fc.bvy, ox = me ? fc.bx : fc.ax, oy = me ? fc.by : fc.ay;
+    const nl = Math.hypot(ox - cx, oy - cy) || 1, vl = Math.hypot(vx, vy) || 1, cph = Math.max(-1, Math.min(1, ((ox - cx) * vx + (oy - cy) * vy) / nl / vl)); cut = 1 - Math.sqrt(1 - cph * cph);
+    const f0 = Math.round(fc.t * 30), f1 = Math.min(full.frames.length - 1, f0 + 9);
+    if (f1 > f0 + 2) { const a = full.frames[f0][cue], b = full.frames[f1][cue], dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy); if (dl > R) defl = Math.acos(Math.max(-1, Math.min(1, (dx * vx + dy * vy) / dl / vl))) * 180 / Math.PI; }
+    var side = (() => { const cr = vx * (oy - cy) - vy * (ox - cx); return Math.abs(cr) < 0.05 * nl * vl ? null : cr > 0 ? 'L' : 'R'; })(); }
+  const gapR = Math.hypot(job.pos[2][0] - job.pos[3][0], job.pos[2][1] - job.pos[3][1]) - 2 * R;
+  let ty = de.before > 0 ? 'bin' : de.between === 1 ? 'one' : de.between === 2 ? 'dol' : de.between >= 3 ? 'big' : gapR <= 3 * R ? 'moa' : defl == null ? 'cut' : defl < 30 ? 'push' : defl > 110 ? 'draw' : 'cut';
+  const res = de.r.foul ? 'foul' : de.r.score ? 'score' : de.r.hits.length ? 'miss' : 'miss0';
+  const c1 = de.between === 1 ? full.ev.find(e => e.k === 'c' && e.i === cue && e.t > (full.ev.find(x => x.k === 'b' && (x.i === cue || x.j === cue) && (x.i === cue ? x.j : x.i) === de.r1) || {}).t) : null, next1 = c1 ? nextRail(full.frames, cue, c1.t, c1.rail, 30) : null;
+  return { full, de, cut, defl, next1, side: typeof side === 'undefined' ? null : side, ty, res, frames: full.frames, ev: full.ev.filter(e => e.k === 'c' && e.i === cue || e.k === 'b' && (e.i === cue || e.j === cue)).map(e => ({ t: e.t, k: e.k, rail: e.rail, o: e.k === 'b' ? (e.i === cue ? e.j : e.i) : null, x: e.k === 'b' ? (e.i === cue ? e.ax : e.bx) : null, y: e.k === 'b' ? (e.i === cue ? e.ay : e.by) : null })) };
+}
+function finish(job, c) {   // 선택된 해: 평가값 + 애니메이션 프레임
+  const rb = c.robust != null ? { robust: c.robust, kissR: c.kissR } : robust(job, c.shot), I = info(job, c.shot);
+  return { shot: c.shot, robust: rb.robust, kissR: rb.kissR, kiss: I.de.r.kiss, next: nextEase(job, I.full.st), gather: gather(job, I.full.st), before: I.de.before, between: I.de.between, rails: I.de.rails, r1: I.de.r1,
+    cut: I.cut, defl: I.defl, side: I.side, next1: I.next1, ty: I.ty, frames: I.frames, ev: I.ev };
+}
+/* v1.47 4구 기본 샷 이름 — 교과서·Lab 공통 하나의 정의 (3Q와 같은 쿠션 번호·구질 표: 1=위 장 T, 2=오른쪽 단 R, 3=아래 장 B, 4=왼쪽 단 L, side = 1적구 맞은 면)
+   f = { before, between, rails(1적구~2적구 사이 수구 쿠션 순서), side, cut(두께 0~1), defl(1적구 충돌 뒤 수구 꺾인 각°), b(상하 당점 — 영상이면 null), cR1(수구~1적구 포인트), next1(쿠션 1번일 때 수구가 향하는 다음 쿠션) }
+   · 쿠션 없음: 끌어치기(하단 + 반 두께 이상 + 수구가 뒤로 > 90°) · 얇게치기(두께 0.3 이하) · 밀어치기(상단 + 반 두께 이상 + 수구가 앞으로) · 직접치기(그 밖)
+       영상처럼 당점을 모르면: 끌어치기 = 꺾인 각 > 90°, 밀어치기 = 스턴 분리선(90° − 분리각)보다 20° 이상 앞으로
+   · 쿠션 1번: 1.5포인트 안의 끌어치기·밀어치기(두께 0.5 이상), 그 밖은 첫 쿠션과 다음 쿠션 방향 + 맞은 면으로 3Q 구질(뒤·옆·앞돌리기·빗겨치기)
+   · 쿠션 2번 이상: 3Q 구질 표(긴·길게는 같은 이름, 횡단·더블 → 횡단샷) · 빈쿠션: 원뱅크 / 투뱅크 (쿠션 1번 먼저 친 대회전은 대회전 — 3Q와 같음) */
+const NM = { THICK: 0.4, THIN: 0.3, THIN1: 0.25, NEAR: 1.5, PUSH: 0.5, MARGIN: 20 };
+const FAM_RANK = { 직접치기: 1, 밀어치기: 1, 얇게치기: 1, 끌어치기: 2, 뒤돌리기: 2, 옆돌리기: 2, 앞돌리기: 3, 빗겨치기: 3, 횡단샷: 4, 원뱅크: 4, 대회전: 5, 되돌리기: 6, 투뱅크: 7 };
+const FAM_PEN = { 빗겨치기: 0.6, 대회전: 0.6, 횡단샷: 2.0, 되돌리기: 1.8, 투뱅크: 3 };
+const FAMK = { back: '뒤돌리기', side: '옆돌리기', front: '앞돌리기', thin: '빗겨치기', longBack: '뒤돌리기', longSide: '옆돌리기', cross: '횡단샷', grand: '대회전', rev: '되돌리기', dbl: '횡단샷' };
+const phiOf = cut => Math.asin(Math.max(0, Math.min(1, 1 - cut))) * 180 / Math.PI;   // 두께 = 1 − sin(분리각)
+function isDraw(f) { const b = f.b; if (b != null && b >= -1e-6) return false; if (f.cut != null && f.cut < NM.THICK) return false; return f.defl != null ? f.defl > 90 : b != null && b <= -0.3; }
+function isFollow(f) { const b = f.b; if (b != null && b <= 1e-6) return false; if (f.cut != null && f.cut < NM.THICK) return false;
+  if (f.defl == null) return b != null && b >= 0.3; if (b != null) return f.defl < 90; return f.cut != null && f.defl < 90 - phiOf(f.cut) - NM.MARGIN; }
+function famSeq(seq, side) { const N = { T: 1, R: 2, B: 3, L: 4 }, q = []; for (const r of seq) { const v = N[r]; if (v && q[q.length - 1] !== v) q.push(v); } if (!q.length) return null;
+  const isL = v => v === 1 || v === 3, Lf = side !== 'R', pick = (a, b, lg) => ((((b - a) + 4) % 4 === 1) ? Lf : !Lf) ? (lg ? 'longBack' : 'back') : (lg ? 'longSide' : 'side'),
+    front = (a, b) => ((((b - a) + 4) % 4 === 3) ? Lf : !Lf) ? 'front' : 'thin';
+  if (q.length >= 4) { let rot = 0, dir = 0, best = 0; for (let i = 1; i < q.length; i++) { const d = ((q[i] - q[i - 1]) + 4) % 4, st = d === 1 ? 1 : d === 3 ? -1 : 0; if (st && st === dir) rot++; else { rot = st ? 1 : 0; dir = st; } best = Math.max(best, rot); } if (best >= 3 && q.includes(2) && q.includes(4)) return 'grand'; }
+  const [a, b, c] = q; if (b == null) return isL(a) ? 'side' : 'front';
+  if (c == null) { if (isL(a) && !isL(b)) return pick(a, b); if (!isL(a) && isL(b)) return front(a, b); return 'cross'; }
+  if (a === c) return Math.abs(a - b) === 2 ? 'cross' : 'rev';
+  if (isL(a) && !isL(b) && isL(c)) return pick(a, b); if (isL(a) && !isL(b)) return pick(a, b, true); if (!isL(a) && isL(b)) return front(a, b);
+  return 'dbl'; }
+function name4(f) { const bf = f.before || 0, n = f.between || 0;
+  if (bf >= 2) return '투뱅크'; if (bf === 1) return famSeq(f.rails || [], f.side) === 'grand' ? '대회전' : '원뱅크';   // 쿠션 1번 먼저 + 대회전 = 대회전 (3Q와 같음)
+  if (n === 0) return isDraw(f) ? '끌어치기' : f.cut != null && f.cut <= NM.THIN ? '얇게치기' : isFollow(f) ? '밀어치기' : '직접치기';
+  if (n === 1) { const near = f.cR1 != null && f.cR1 <= NM.NEAR; if (near && isDraw(f)) return '끌어치기'; if (near && isFollow(f) && f.cut != null && f.cut >= NM.PUSH) return '밀어치기';
+    const r0 = (f.rails || [])[0], k = r0 && f.next1 ? famSeq([r0, f.next1], f.side) : null; if (k && FAMK[k]) return FAMK[k];
+    if (f.cut != null && f.cut <= NM.THIN1) return '빗겨치기'; return r0 === 'T' || r0 === 'B' ? '옆돌리기' : '앞돌리기'; }
+  const k = famSeq(f.rails || [], f.side); return k && FAMK[k] ? FAMK[k] : n >= 4 ? '대회전' : '옆돌리기'; }
+function nextRail(F, cue, t, rail, fps) {   // 쿠션에 맞은 뒤 수구가 향하는 다음 쿠션 (장쿠션이면 왼/오른 단쿠션, 단쿠션이면 위/아래 장쿠션)
+  if (!F || !rail) return null; const i0 = Math.min(F.length - 1, Math.round(t * fps) + 1), i1 = Math.min(F.length - 1, i0 + Math.max(2, Math.round(fps / 8))); if (i1 <= i0) return null;
+  const a = F[i0][cue], b = F[i1][cue], dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.hypot(dx, dy) < 1e-6) return null;
+  return rail === 'T' || rail === 'B' ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'T' : 'B'); }
+function family(job, f) { const P = job.pos, c = job.cue, PT = (job.P.W || 2.62) / 8, dd = (i, j) => Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) / PT, bf = f.before || 0;
+  const cR1 = f.r1 != null ? dd(c, f.r1) : null, red2 = dd(2, 3), R = job.P.R || 0.03275, r1Rail = f.r1 != null ? Math.min(P[f.r1][0] - R, (job.P.W || 2.62) - R - P[f.r1][0], P[f.r1][1] - R, (job.P.H || 1.31) - R - P[f.r1][1]) : 9;
+  const fam = name4({ before: bf, between: f.between, rails: (f.rails || []).slice(bf, bf + (f.between || 0)), side: f.side, cut: f.cut, defl: f.defl, b: f.shot ? f.shot.b : null, cR1, next1: f.next1 });
+  let rank = FAM_RANK[fam] || 6; if ((f.between || 0) >= 4 && rank < 5) rank = 5;   // 쿠션 4번 이상은 이름과 상관없이 대회전 급
+  const why = fam === '투뱅크' ? '투뱅크 이상은 추천 안 함' : fam === '원뱅크' && r1Rail > 6 * R ? '1적구가 쿠션에서 먼 원뱅크' : fam === '끌어치기' && ((cR1 || 0) >= 2 || red2 >= 2) ? '끌어치기는 수구~1적구 · 두 빨간공이 2포인트 안일 때만' : null;
+  return { fam, key: fam, rank, pen: FAM_PEN[fam] || 0, ok: !why, why }; }
+function cluster(sols) {   // 비슷한 해(같은 첫 공·같은 쿠션 수·가까운 각도)는 하나만
+  const seen = new Map(), out = [];
+  for (const s of sols) { const key = (s.r.firstC) + ':' + Math.round(s.shot.ang / DEG / 4) + ':' + s.shot.V; if (seen.has(key)) continue; seen.set(key, 1); out.push(s); }
+  return out;
+}
+function coach(job, prog) {
+  const t0 = Date.now(), res = { n: 0 };
+  const P = (k, x) => prog && prog(k, x);
+  P('fit'); const act = fitAct(job); if (act) { const I = info(job, act.shot); res.act = { shot: act.shot, err: act.err, cut: I.cut, defl: I.defl, ty: I.ty, res: I.res, frames: I.frames, ev: I.ev }; }
+  // 교정: 실제(재현) 샷 주변에서 가장 적게 바꾼 득점 샷
+  P('fix'); let fixC = null;
+  if (act) { const L = local(job, act.shot, 6); res.n += L.n; const want = job.act || {};
+    for (const c of L.sols) { const de = describe(job, c.shot, c.o); if (want.r1 != null && de.r1 !== want.r1) c.d += 1.5; if (want.between != null && de.between !== want.between) c.d += 0.8 * Math.min(2, Math.abs(de.between - want.between)); if (want.before != null && (de.before > 0) !== (want.before > 0)) c.d += 1; if (de.r.kiss) c.d += 0.4; }
+    L.sols.sort((a, b) => a.d - b.d); const top = L.sols.slice(0, 14).map(c => Object.assign(c, robust(job, c.shot)));
+    const fs = c => c.d - c.robust * 3 + c.kissR * 1.5 + (c.robust < 0.3 ? 2 : 0); top.sort((a, b) => fs(a) - fs(b)); fixC = top[0] || null; }
+  P('scan'); const S = scan(job, { prog: n => P('scan', n) }); res.n += S.n;
+  // 추천: 흔들림에 강하고(득점 확률), 쫑이 적고, 다음 샷이 쉬운(공이 모이는) 해
+  let cands = cluster(S.sols); P('rank', cands.length);
+  for (const c of cands) { const de = describe(job, c.shot, c.o); c.pre = (de.between >= 3 ? 0.35 : de.between * 0.1) + de.before * 0.25 + (de.r.kiss ? 0.5 : 0) + Math.abs(c.shot.a) * 0.2 + (c.shot.V > 4 ? 0.2 : 0); }
+  cands.sort((a, b) => a.pre - b.pre); cands = cands.slice(0, 40);
+  for (const c of cands) Object.assign(c, robust(job, c.shot));
+  cands.sort((a, b) => (b.robust - b.kissR * 0.6 - b.pre * 0.4) - (a.robust - a.kissR * 0.6 - a.pre * 0.4)); cands = cands.slice(0, 12);
+  const fin = cands.map(c => finish(job, c));
+  for (const f of fin) f.score = f.robust * 2 - f.kissR * 1.2 + f.next * 2.2 + Math.max(0, 0.9 - f.gather) * 0.5 - (f.before ? 0.2 : 0) - (f.between >= 3 ? 0.2 : 0);
+  for (const f of fin) Object.assign(f, family(job, f));
+  // 추천 순서: 금지 조건(투뱅크·먼 원뱅크·먼 끌어치기)을 빼고, 성공 확률이 충분한(최고보다 0.1 이내, 0.35 이상) 샷 중 기본 샷 순서가 앞선 것
+  let pool = fin.filter(f => f.ok); if (!pool.length) pool = fin.slice(); if (pool.some(f => !(f.before > 0))) pool = pool.filter(f => !(f.before > 0));   // 원뱅크는 다른 길이 없을 때만 (교과서와 같은 기준)
+  const top = Math.max(0, ...pool.map(f => f.robust)), cutR = top >= 0.35 ? Math.max(0.35, top - 0.1) : top - 0.1, good = pool.filter(f => f.robust >= cutR - 1e-9);   // 성공률 최고 − 0.1 안 (교과서와 같은 기준)
+  const order = (good.length ? good : pool).slice().sort((a, b) => a.rank - b.rank || (b.score - (b.pen || 0) * 0.3) - (a.score - (a.pen || 0) * 0.3)), rest = pool.filter(f => !order.includes(f)).sort((a, b) => b.score - a.score), seen = new Set(), L = [];
+  for (const f of order.concat(rest)) { if (seen.has(f.fam) && L.length < 3 && order.concat(rest).some(g => !seen.has(g.fam) && !L.includes(g))) continue; seen.add(f.fam); L.push(f); }
+  for (const f of order.concat(rest)) if (!L.includes(f)) L.push(f);
+  res.fix = fixC ? finish(job, fixC) : null; if (res.fix) { res.fix.d = fixC.d; Object.assign(res.fix, family(job, res.fix)); } if (act) { const IA = info(job, act.shot); Object.assign(res.act, family(job, Object.assign({ shot: act.shot }, res.act, { before: IA.de.before, between: IA.de.between, rails: IA.de.rails, r1: IA.de.r1, side: IA.side }))); }
+  res.rec = L[0] || null; res.alts = L.slice(1, 3).map(f => ({ shot: f.shot, robust: f.robust, next: f.next, between: f.between, r1: f.r1, fam: f.fam, rank: f.rank }));
+  if (!res.fix && res.rec) { res.fix = null; }
+  res.ms = Date.now() - t0; return res;
+}
+const api = { FAM_RANK, FAM_PEN, NM, name4, isDraw, isFollow, nextRail, family, famSeq, fitAct, coach, scan, local, robust, nextEase, finish, describe, info };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Q4PSearch = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+'use strict';
+const MODE='A';   /* 조작 패널: A = 당점·두께 나란히 + 세기/샷 줄 · B = 탭 전환 */
+/* 4Q 당구 게임 — 3Q 당구 게임과 같은 화면·흐름. 물리 = 4Q 교과서·랩과 같은 Q4Phys, 샷 이름 = Q4PSearch.name4 */
+const PH=window.Q4Phys,PS=window.Q4PSearch,PM=PH.mk({mur:.007,mus:.12,ec:.65,ech:.65,muc:.4,crev:.5,eb:.9,spz:9});   /* 테이블 물리 = 교과서 내장 실전 학습값 */
+const W=PM.W,H=PM.H,R=PM.R,D=2*R,VER='v1.2A';
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const BALL_KO=['흰 공','노란공','빨간공','빨간공'],BALL_COL=['#f4f7ef','#f8cc35','#ef4f57','#e8434f'];
+const CARD_BALL=[['#ffffff','#f4f7ef','#a9b8b0'],['#fffbe3','#ffd83d','#e9b30f'],['#ffb0b0','#ef4f57','#a92a3d'],['#ffa8ac','#e8434f','#9c2433']];
+/* 세기 5단계 = 수구 처음 속도(m/s) — 교과서·랩과 같은 경계(1.4 · 2.0 · 2.8 · 3.8) */
+const SPD=[0,.9,1.15,1.45,1.75,2.1,2.45,2.85,3.3,3.85,4.4],NLV=10,PW_N=['아주 약','약','보통','강','아주 강'],pwKo=l=>{const v=SPD[l];return PW_N[v<1.4?0:v<2?1:v<2.8?2:v<3.8?3:4];};   /* 세기 10단계 */
+const TIP=.2,TMAX=.6;
+function tipClock(x,y){const n=Math.min(3,Math.round(Math.hypot(x,y)/TIP+1e-9));if(!n)return {n:0,h:0};const a=Math.atan2(x,y)/(Math.PI/6);let h=Math.sign(a)*Math.round(Math.abs(a));h=((h%12)+12)%12;return {n,h:h||12};}
+const tipKo=(x,y)=>{const c=tipClock(x,y);return c.n?c.h+'시 '+c.n+'팁':'정중앙';};
+const ballsKo=m=>{const h=Math.max(1,Math.round(m/D*2)),n=Math.floor(h/2),half=h%2;return n?`공 ${n}개${half?' 반':''}`:'공 반 개';};
+const thKo=o=>{const f=Math.max(0,Math.round((1-Math.abs(o))*16)/2);if(f>=8)return '정면 8/8';if(f<=0)return (o>0?'왼쪽':'오른쪽')+' 끝';return (o>0?'왼쪽 ':'오른쪽 ')+f+'/8';};
+/* 당점 실전 표기: 방향 + 팁 수 + 시계 */
+const TIP_DIR={12:'상단',1:'우상단',2:'우상단',3:'우측',4:'우하단',5:'우하단',6:'하단',7:'좌하단',8:'좌하단',9:'좌측',10:'좌상단',11:'좌상단'};
+const tipLb=(x,y)=>{const c=tipClock(x,y);return c.n?`${TIP_DIR[c.h]} ${c.n}팁(${c.h}시)`:'정중앙';};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(10);}catch(e){}};
+/* AI 수지(4구 점수) = 실력 단계: 목표 득점 수 · 고를 수 있는 샷 · 겨냥 오차(°) · 세기 오차 */
+const AI_LV={5:{n:'입문',su:50,ok:['직접치기','밀어치기','얇게치기'],ea:2.4,es:.15},10:{n:'초급',su:100,ok:['직접치기','밀어치기','얇게치기','끌어치기','뒤돌리기','옆돌리기'],ea:1.6,es:.10},
+ 15:{n:'중급',su:150,ok:['직접치기','밀어치기','얇게치기','끌어치기','뒤돌리기','옆돌리기','앞돌리기','빗겨치기'],ea:1.0,es:.07},20:{n:'상급',su:200,ok:null,ea:.6,es:.05},30:{n:'프로',su:300,ok:null,ea:.3,es:.03}};
+const PTS=[5,10,15,20,30],FIN_KO={0:'없음',1:'원쿠션',3:'쓰리쿠션'};
+
+/* ---------- 상태 ---------- */
+const G={pos:null,turn:'me',cue:0,obj:-1,off:.375,tx:0,ty:0,lv:5,phase:'aim',anim:null,score:[0,0],target:[10,15],aiH:15,fin:0,inning:1,run:0,high:[0,0],tok:0,my:null,dirMode:false,dir:0};
+try{const c=JSON.parse(localStorage.getItem('4q-game-cfg2')||'{}');if(AI_LV[c.aiH])G.aiH=c.aiH;if(PTS.includes(c.me))G.target[0]=c.me;if(FIN_KO[c.fin]!=null)G.fin=c.fin;}catch(e){}
+G.target[1]=G.aiH;
+let SAY=true;try{SAY=localStorage.getItem('4q-game-say')!=='0';}catch(e){}
+
+/* ---------- 음성 · 알림 ---------- */
+let voice=null;function pickKo(){try{const all=(speechSynthesis.getVoices()||[]).filter(v=>/^ko/i.test(v.lang)),vs=all.filter(v=>!/microsoft/i.test(v.name));voice=vs.find(v=>/google/i.test(v.name))||vs[0]||all[0]||null;}catch(e){}}
+try{pickKo();speechSynthesis.onvoiceschanged=pickKo;}catch(e){}
+function spk(t){return String(t).replace(/([\d.]+)\/8/g,'8분의 $1').replace(/([123])팁/g,(m,k)=>['','일','이','삼'][k]+'팁').replace(/[·→]/g,', ');}
+function say(t){if(!SAY)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spk(t));u.lang='ko-KR';u.rate=1.05;if(voice)u.voice=voice;speechSynthesis.speak(u);}catch(e){}}
+function toast(){}   /* 글 자막 없음 — 안내는 음성과 가운데 배너로만 */
+function banner(t,cls='',ms=1300){const e=$('banner');e.textContent=t;e.className='on '+cls;clearTimeout(banner._t);banner._t=setTimeout(()=>e.className=cls,ms);}
+function msg(){}   /* 글 자막 없음 */
+
+/* ---------- 점수판 ---------- */
+const inFin=p=>G.fin>0&&G.score[p]>=G.target[p];
+const P10=n=>n*10;   /* 점수 = 10점 단위 */
+function board(){$('sMe').textContent=P10(G.score[0]);$('sAi').textContent=P10(G.score[1]);$('tMe').textContent='/'+P10(G.target[0])+(inFin(0)?' 마무리':'');$('tAi').textContent='/'+P10(G.target[1])+(inFin(1)?' 마무리':'');
+ $('nmAi').textContent='AI '+AI_LV[G.aiH].n;$('sInn').textContent=G.inning;$('sRun').textContent=G.run;$('pMe').classList.toggle('turn',G.turn==='me'&&G.phase!=='over');$('pAi').classList.toggle('turn',G.turn==='ai'&&G.phase!=='over');}
+
+/* ---------- 새 경기: 4구 표준 초구 배치 — 빨간공1 = 헤드 스팟(2포인트 선 가운데), 빨간공2 = 풋 스팟(6포인트 선 가운데),
+   노란공(상대) = 풋 스팟에서 단쿠션 쪽 1포인트, 흰 공(선공) = 헤드 스팟 옆(아래) 반 포인트 ---------- */
+function newGame(){G.tok++;G.anim=null;const PT=W/8;
+ G.pos=[[W/4,H/2+PT/2],[W*3/4+PT,H/2],[W/4,H/2],[W*3/4,H/2]];G.score=[0,0];G.inning=1;G.run=0;G.high=[0,0];G.target[1]=G.aiH;
+ G.turn='me';G.cue=0;G.obj=3;G.off=0;G.tx=0;G.ty=0;G.lv=5;G.my=null;G.dirMode=false;G.phase='aim';setTab('th');board();ui();
+ banner('경기 시작','',1100);say('경기를 시작합니다. 빨간공 두 개를 맞히면 득점이에요.');setTimeout(()=>{if(G.phase==='aim')toast('초구 · 흰 공으로 빨간공 두 개를 맞히면 10점 · 노란공을 맞히면 파울',3200);},1200);setTimeout(()=>coachSuggest(),1300);}
+function canAim(){return G.turn==='me'&&G.phase==='aim'&&(G.obj>=0||G.dirMode)&&!G.anim;}
+function ui(){$('shot').disabled=!canAim();for(const id of ['nL','nR','bTipR'])$(id).disabled=$('shot').disabled;drawCard();readout();board();}
+function readout(){const th=G.dirMode?'뱅크 <b>'+cushInfo().ko+'</b>':'두께 <b>'+(G.obj>=0?thKo(G.off):'—')+'</b>',tp='당점 <b>'+tipLb(G.tx,G.ty)+'</b>',pw='세기 <b>'+G.lv+'</b><br><b>'+pwKo(G.lv)+'</b>';
+ if(readout.k===th+tp+pw)return;readout.k=th+tp+pw;$('lbTh').innerHTML=th;$('lbTip').innerHTML=tp;$('lbPw').innerHTML=pw;if(MODE==='B'){$('tbTh').innerHTML=th;$('tbTip').innerHTML=tp;$('tbPw').innerHTML=pw;}}
+
+/* ---------- 샷 계산 (Q4Phys: ang · V · a 좌우 당점 · b 상하 당점) ----------
+   조준은 늘 '수구 뒤에서 1적구를 보는 눈'(조준선 기준) — off > 0 = 1적구의 왼쪽을 맞힘, 당점 +x = 오른쪽 회전, +y = 밀어치기.
+   화면은 y가 아래라 오른쪽 벡터 r = (-f_y, f_x). 수구가 조준 방향에서 r 쪽으로 -off × 공 지름만큼 비켜 지나가게 각도를 잡는다(두께가 거리와 상관없이 정확) */
+function aimAngle(pos,cue,obj,off){const C=pos[cue],O=pos[obj],dx=O[0]-C[0],dy=O[1]-C[1],L=Math.hypot(dx,dy);return Math.atan2(dy,dx)-Math.asin(clamp(off*D/L,-.999,.999));}
+const q4=s=>({ang:s.angle,V:s.speed,a:s.tipX,b:s.tipY});
+const cushN=(ev,cue,t2)=>ev.filter(e=>e.k==='c'&&e.i===cue&&(t2==null||e.t<t2)).length;
+/* 전체 시뮬레이션 + 샷 이름(교과서·랩과 같은 정의) */
+function simulateShot(cue,shot,pos){const job={pos:(pos||G.pos).map(p=>p.slice()),cue,P:PM},s=q4(shot),I=PS.info(job,s),r=I.full;r.out=PH.outcome(r.ev,cue);r.cush=cushN(r.ev,cue,r.out.tR2);
+ try{r.nm=PS.family(job,{shot:s,before:I.de.before,between:I.de.between,rails:I.de.rails,r1:I.de.r1,side:I.side,cut:I.cut,defl:I.defl,next1:I.next1}).fam||'';}catch(e){r.nm='';}return r;}
+/* 빠른 판정(탐색용): 상대 공에 닿거나 빨간공 둘을 맞히면 멈춤 */
+function stopQuick(cue){const w2=1-cue;return (ev,e)=>{if(e.k!=='b'||(e.i!==cue&&e.j!==cue))return false;const o=e.i===cue?e.j:e.i;if(o===w2)return true;let a=false,b=false;for(const x of ev)if(x.k==='b'&&(x.i===cue||x.j===cue)){const q=x.i===cue?x.j:x.i;if(q===2)a=true;else if(q===3)b=true;}return a&&b;};}
+function quick(pos,cue,c){const o=PH.run(pos,{cue,ang:c.ang,V:c.V,a:c.tx,b:c.ty},PM,{stopOn:stopQuick(cue),quick:true}),r=PH.outcome(o.ev,cue);r.cush=cushN(o.ev,cue,r.tR2);r.st=o.st;return r;}
+/* 판정 + 설명 */
+function judge(r,cue){const o=r.out;
+ if(o.foul)return {ok:false,foul:true,t:'파울',d:`${BALL_KO[1-cue]}(상대 공)을 맞혔어요`};
+ if(o.score)return {ok:true,t:'득점!',d:r.nm||'득점',nm:r.nm||'',cush:r.cush};
+ if(!o.hits.length)return {ok:false,t:'실패',d:'공을 하나도 못 맞혔어요'};
+ const o2=o.hits[0]===2?3:2,t1=(r.ev.find(e=>e.k==='b'&&(e.i===cue||e.j===cue))||{t:0}).t,f0=Math.ceil(t1*30)+1;let g=1e9;
+ for(let k=f0;k<r.frames.length;k++){const p=r.frames[k];g=Math.min(g,Math.hypot(p[cue][0]-p[o2][0],p[cue][1]-p[o2][1])-D);}
+ return {ok:false,t:'실패',d:g/D<=2.25?`${g/D<=1.25?'아깝게 ':''}${ballsKo(Math.max(0,g))} 차이로 두 번째 빨간공을 놓쳤어요`:'빨간공 하나만 맞혔어요'};}
+function settle(p){p=p.map(q=>[clamp(q[0],R+.001,W-R-.001),clamp(q[1],R+.001,H-R-.001)]);const n=p.length;for(let it=0;it<6;it++)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const dx=p[j][0]-p[i][0],dy=p[j][1]-p[i][1],d=Math.hypot(dx,dy)||1e-6;if(d<D+.0015){const f=(D+.0015-d)/2/d;p[i][0]-=dx*f;p[i][1]-=dy*f;p[j][0]+=dx*f;p[j][1]+=dy*f;}}return p;}
+
+/* ---------- 애니메이션 ---------- */
+function play(r,cue,shot,tok){return new Promise(res=>{const n=r.frames.length,F=r.frames.map((p,k)=>({t:k===n-1?Math.max(r.t,(k-1)/30):k/30,p}));
+ G.anim={F,cue,shot,t2:r.out.tR2==null?Infinity:r.out.tR2,T0:performance.now()+420,res,tok};});}
+function animStep(now){const A=G.anim;if(!A)return null;const t=(now-A.T0)/1000;if(t<0)return {t,pos:A.F[0].p,k:0};
+ const F=A.F;let k=A.k0||0;while(k<F.length-1&&F[k+1].t<=t)k++;A.k0=k;const f=F[k],g=F[Math.min(F.length-1,k+1)],u=g.t>f.t?clamp((t-f.t)/(g.t-f.t),0,1):0;
+ const pos=f.p.map((q,i)=>[q[0]+(g.p[i][0]-q[0])*u,q[1]+(g.p[i][1]-q[1])*u]);
+ if(t>F[F.length-1].t+.25){G.pos=settle(F[F.length-1].p.map(p=>p.slice()));const res=A.res;G.anim=null;res();return null;}return {t,pos,k};}
+
+/* 득점 처리: 목표에 닿으면 승리, 마무리 규칙이 있으면 그 쿠션 수를 채운 득점으로만 끝남. 돌려주는 값 'win' | 'fin'(마무리 시작) | 'nofin'(마무리 조건 미달) | 'ok' */
+function addScore(p,j){if(inFin(p)){if(j.cush>=G.fin)return 'win';return 'nofin';}
+ G.score[p]++;G.run++;G.high[p]=Math.max(G.high[p],G.run);if(G.score[p]>=G.target[p])return G.fin?'fin':'win';return 'ok';}
+/* ---------- 내 차례 ---------- */
+async function myShot(){if(!canAim())return;const tok=++G.tok;
+ const shot={angle:G.dirMode?G.dir:aimAngle(G.pos,0,G.obj,G.off),speed:SPD[G.lv],tipX:G.tx,tipY:G.ty};let r;try{r=simulateShot(0,shot);}catch(e){toast('계산 오류');return;}
+ G.phase='shooting';ui();await play(r,0,shot,tok);if(tok!==G.tok)return;
+ const j=judge(r,0);G.my={off:G.off,tx:G.tx,ty:G.ty,lv:G.lv};G.dirMode=false;
+ if(j.ok){const k=addScore(0,j);board();if(k==='win')return gameOver('me');
+  if(k==='nofin'){banner('마무리 '+FIN_KO[G.fin]+' 필요','no',1300);say(`마무리는 ${FIN_KO[G.fin]}이어야 해요. 계속 치세요.`);msg(`득점했지만 <b style="color:var(--gold)">마무리는 ${FIN_KO[G.fin]}</b>(쿠션 ${G.fin}번 이상)이어야 끝나요 · 계속 칩니다`);}
+  else if(k==='fin'){banner('쿠션입니다','',1400);say(`득점, ${P10(G.score[0])}점. 쿠션입니다. 마무리는 ${FIN_KO[G.fin]}이에요.`);msg(`<b>목표 도달</b> · 마무리 <b style="color:var(--gold)">${FIN_KO[G.fin]}</b>로 득점하면 승리`);}
+  else{banner('득점! '+(j.nm||''),'',1200);const left=G.target[0]-G.score[0];say(`득점, ${P10(G.score[0])}점.${j.nm?' '+j.nm+'.':''}${left<=3?' '+left+'개 남았습니다.':''}`);msg('<b>득점</b>'+(j.nm?' · '+j.nm:'')+' · 계속 칩니다 · 1적구를 누르세요');}
+  G.obj=-1;G.phase='aim';setTab('th');ui();coachSuggest();}
+ else{banner(j.t,'no',1200);say(j.d+'. 노란공 차례예요.');msg(`<b style="color:#ffb4a0">${j.t}</b> · ${j.d}`);G.run=0;G.turn='ai';G.obj=-1;board();await sleep(1300);if(tok!==G.tok)return;aiTurn();}}
+/* ---------- AI 차례 ---------- */
+async function aiTurn(){if(G.phase==='over')return;const tok=++G.tok;G.turn='ai';G.cue=1;G.phase='ai';board();ui();
+ msg('<b>AI 생각 중…</b>',true);toast('노란공(AI) 차례',1200);
+ const pick=await bestShot(1,tok,inFin(1)?null:AI_LV[G.aiH].ok,2200,true,null,inFin(1)?G.fin:0);if(tok!==G.tok||!pick)return;
+ const L=AI_LV[G.aiH],ea=(Math.random()*2-1)*L.ea*Math.PI/180,es=1+(Math.random()*2-1)*L.es;
+ G.obj=pick.obj;G.off=pick.off;G.tx=pick.tx;G.ty=pick.ty;G.lv=pick.lv;ui();
+ msg(`AI · 1적구 <b>${BALL_KO[pick.obj]}</b> · ${thKo(pick.off)} · ${tipKo(pick.tx,pick.ty)} · 세기 ${pick.lv}${pick.nm?' · '+pick.nm+' 노림':''}`,true);await sleep(900);if(tok!==G.tok)return;
+ const shot={angle:pick.ang+ea,speed:SPD[pick.lv]*es,tipX:pick.tx,tipY:pick.ty};const r=simulateShot(1,shot);
+ await play(r,1,shot,tok);if(tok!==G.tok)return;const j=judge(r,1);
+ if(j.ok){const k=addScore(1,j);board();if(k==='win')return gameOver('ai');
+  if(k==='nofin'){banner('AI 마무리 실패','ai',1100);say('노란공 득점, 하지만 마무리 조건이 아니에요.');}
+  else if(k==='fin'){banner('AI 쿠션입니다','ai',1300);say(`노란공 득점, ${P10(G.score[1])}점. 쿠션입니다.`);}
+  else{banner('AI 득점','ai',1200);say(`노란공 득점, ${P10(G.score[1])}점.`);}
+  await sleep(1200);if(tok!==G.tok)return;return aiTurn();}
+ banner(j.foul?'AI 파울':'AI 실패','no',1100);say((j.foul?'노란공 파울. ':'노란공 실패. ')+'흰 공 차례예요.');G.run=0;G.inning++;G.turn='me';G.cue=0;G.obj=-1;G.phase='aim';
+ if(G.my){G.off=G.my.off;G.tx=G.my.tx;G.ty=G.my.ty;G.lv=G.my.lv;}board();setTab('th');msg('<b>내 차례</b> · AI: '+j.d+' · 1적구(빨간공)를 누르세요');ui();coachSuggest();}
+/* 최적 샷 찾기(AI·코칭 공용): 두께·당점·세기를 쉬운 순서로 훑어 득점 + 키스 없음 + 흔들어도 잘 들어가는 샷. need = 마무리에 필요한 쿠션 수 */
+async function bestShot(cue,tok,allow,budget,slow,only,need){const pos=G.pos.map(p=>p.slice()),found=[],tips=[[0,.2],[0,0],[.2,.2],[-.2,.2],[0,.4],[0,-.3],[.3,0],[-.3,0],[.4,.3],[-.4,.3],[.3,-.3],[-.3,-.3],[0,-.5]];
+ const C=[],objs=[2,3].filter(b=>only==null||b===only);for(const obj of objs){const Q=pos[obj],Cp=pos[cue],dx=Q[0]-Cp[0],dy=Q[1]-Cp[1],Ld=Math.hypot(dx,dy),base=Math.atan2(dy,dx);
+  for(let i=-15;i<=15;i++){const off=i/16;const ang=base-Math.asin(clamp(off*D/Ld,-.999,.999));for(const [tx,ty] of tips)for(const lv of [2,3,4,5,6,7,8,10])C.push({obj,off,tx,ty,lv,V:SPD[lv],ang,k:Math.abs(Math.abs(off)-.5)*.6+Math.hypot(tx,ty-.2)*.6+Math.abs(lv-4.5)*.07});}}
+ C.sort((a,b)=>a.k-b.k);let near=null,last=performance.now();const t0=last;
+ for(const c of C){const r=quick(pos,cue,c);
+  if(r.score&&!r.kiss&&r.firstC===c.obj&&r.cush>=(need||0)){let rob=0;for(const [da,ks] of [[.008,1],[-.008,1],[0,1.08],[0,.92]])if(quick(pos,cue,{...c,ang:c.ang+da,V:c.V*ks}).score)rob++;
+   let nm='',full=null;try{full=simulateShot(cue,{angle:c.ang,speed:c.V,tipX:c.tx,tipY:c.ty},pos);nm=full.nm;}catch(e){}
+   if(full&&full.out.score&&(!allow||allow.includes(nm))){found.push({...c,nm,rob});if(found.filter(f=>f.rob>=3).length>=4||found.length>=12)break;}}
+  else if(!r.foul&&r.hits.length===1&&r.firstC===c.obj){const o2=c.obj===2?3:2,g=Math.hypot(r.st[cue].x-r.st[o2].x,r.st[cue].y-r.st[o2].y);if(!near||g<near.g)near={...c,g};}
+  if(performance.now()-last>30){await sleep(0);last=performance.now();if(tok!==G.tok)return null;}if(performance.now()-t0>budget)break;}
+ if(slow)await sleep(Math.max(0,700-(performance.now()-t0)));
+ if(found.length){found.sort((a,b)=>(b.rob-a.rob)||(a.k-b.k));return {...found[0],sure:true};}
+ return near||C[0];}
+
+/* ---------- 경기 끝 ---------- */
+function gameOver(w){G.phase='over';G.tok++;board();ui();const me=w==='me';banner(me?'승리!':'패배','',2200);say(me?'축하합니다. 승리했어요!':'아쉽네요. AI가 이겼어요.');
+ msg(me?'<b>승리!</b> 목표 점수에 먼저 도달했어요':'<b style="color:#ffb4a0">패배</b> · AI가 먼저 목표 점수에 도달했어요');
+ setTimeout(()=>info(`<h3>${me?'🏆 승리':'경기 끝'} <button data-x>✕</button></h3><table class="t"><tr><th></th><th>점수</th><th>하이런(연속)</th></tr><tr><td>나 · 흰 공</td><td><b>${P10(G.score[0])}</b>/${P10(G.target[0])}</td><td>${G.high[0]}</td></tr><tr><td>AI · 노란공 (${AI_LV[G.aiH].n} ${AI_LV[G.aiH].su})</td><td><b>${P10(G.score[1])}</b>/${P10(G.target[1])}</td><td>${G.high[1]}</td></tr><tr><td>이닝</td><td colspan="2">${G.inning}</td></tr></table><button class="big" id="bAgain">다시 하기</button>`),1600);}
+
+/* 뱅크 방향선: 수구에서 G.dir로 나가 첫 쿠션(또는 공)에 닿는 점 */
+const RAIL_KO=['왼쪽 단쿠션','오른쪽 단쿠션','위 장쿠션','아래 장쿠션'];
+function cushInfo(){const C=G.pos[0],dx=Math.cos(G.dir),dy=Math.sin(G.dir);let t=1e9,rail=-1;
+ const tr=[[dx<0?(R-C[0])/dx:1e9,0],[dx>0?(W-R-C[0])/dx:1e9,1],[dy<0?(R-C[1])/dy:1e9,2],[dy>0?(H-R-C[1])/dy:1e9,3]];for(const [v,k] of tr)if(v>0&&v<t){t=v;rail=k;}
+ let ball=-1;for(const b of [1,2,3]){const O=G.pos[b],fx=O[0]-C[0],fy=O[1]-C[1],al=fx*dx+fy*dy,la=-fx*dy+fy*dx,ins=D*D-la*la;if(al>0&&ins>0){const s2=al-Math.sqrt(ins);if(s2<t){t=s2;ball=b;}}}
+ const x=C[0]+dx*t,y=C[1]+dy*t;let ko;if(ball===1)ko='노란공 먼저 = 파울';else if(ball>=0)ko=BALL_KO[ball]+' 먼저';else{const pt=rail>=2?x/(W/8):y/(H/4);ko=RAIL_KO[rail]+' '+pt.toFixed(1);}
+ return {x,y,rail,ball,ko};}
+/* ===================== 그리기 ===================== */
+const cv=$('cv');let cx=cv.getContext('2d'),DPR=1,SC=1,ROT=false,OX=0,OY=0;
+/* 테이블 색(블루 · 초록 · 회색) · 격자 — 3Q 교과서와 같은 팔레트 */
+const CLOTH_BASE={rail:'#36251b',rail0:'#4a3326',rail1:'#2b1e16',floor0:'#1a2532',floor1:'#0a1018',outer:.15,cuW:.05,dia:'#efe6d2'};
+const CLOTH_PAL={blue:{...CLOTH_BASE,cloth0:'#2f7ac9',cloth1:'#1f5ca6',cush:'#1d5596',line:'#5c94d3'},green:{...CLOTH_BASE,cloth0:'#3c9a5e',cloth1:'#2a7a48',cush:'#246b3e',line:'#64b884'},def:{...CLOTH_BASE,cloth0:'rgb(103,101,102)',cloth1:'rgb(74,73,74)',cush:'rgb(69,67,68)',line:'rgb(129,127,128)'}};
+const CLOTH_KO={blue:['블루','#1f5fae'],green:['초록','#2e7d4a'],def:['회색','#6f7d88']};
+let CLOTH_SEL='blue',GRID=true;try{const c=localStorage.getItem('4q-game-cloth');if(CLOTH_PAL[c])CLOTH_SEL=c;GRID=localStorage.getItem('4q-game-grid')!=='0';}catch(e){}
+const CL={...CLOTH_PAL[CLOTH_SEL]};
+function setCloth(c){if(!CLOTH_PAL[c])return;CLOTH_SEL=c;Object.assign(CL,CLOTH_PAL[c]);try{localStorage.setItem('4q-game-cloth',c);}catch(e){}}
+function setGrid(v){GRID=!!v;try{localStorage.setItem('4q-game-grid',GRID?'1':'0');}catch(e){}}
+let VIEW='h';try{VIEW=localStorage.getItem('4q-game-view')==='v'?'v':'h';}catch(e){}
+function setView(v){VIEW=v;try{localStorage.setItem('4q-game-view',v);}catch(e){}const b=$('bView');if(b){b.textContent=v==='v'?'▯':'▭';b.title=v==='v'?'테이블 세로 → 가로로':'테이블 가로 → 세로로';}fit();}
+/* 세로 화면: 테이블 아래 전체가 조작 패널 · 가로 화면: 오른쪽 절반쯤이 조작 패널 — 테이블은 늘 보임 */
+let SPLIT=0;const SPL_MIN=290,SPL_LEFT=390;   /* 조작 칸 최소 너비 · 테이블 쪽 최소 너비 */try{const v=+localStorage.getItem('4q-game-split');if(v>.1&&v<.9)SPLIT=v;}catch(e){}
+function fit(){const app=$('app'),st=$('stage'),ctl=$('ctl'),bd=$('board'),PORT=innerHeight>innerWidth;
+ const TWo=W+2*CL.outer,THo=H+2*CL.outer;ROT=PORT&&VIEW==='v';app.classList.toggle('rotP',ROT);app.classList.toggle('port',PORT);app.classList.toggle('land',!PORT);
+ /* 점수판 자리: 가로 화면 = 왼쪽 테이블 아래 · 세로 화면 = 조작 패널 맨 위 */
+ if(!PORT){if(bd.parentNode!==app)app.insertBefore(bd,ctl);}else if(bd.parentNode!==ctl)ctl.insertBefore(bd,ctl.firstChild);
+ st.style.height='';ctl.style.height='';for(const v of ['--padH','--barH','--plH'])app.style.removeProperty(v);
+ /* 가로 화면: 끌어서 정한 조작 칸 너비(화면 너비 대비 비율로 기억) */
+ if(!PORT&&SPLIT>0)app.style.setProperty('--colW',Math.round(clamp(SPLIT*innerWidth,SPL_MIN,Math.max(SPL_MIN,innerWidth-SPL_LEFT)))+'px');else app.style.removeProperty('--colW');
+ if(PORT&&!ROT){st.style.height=Math.ceil(st.getBoundingClientRect().width/TWo*THo)+'px';
+  /* 당점·두께 판 높이 = 공이 꽉 차는 만큼만(너비 기준) → 공 위아래 빈 곳을 줄임. 남는 높이는 점수판·세기 줄을 키우는 데 씀 */
+  const cw=ctl.clientWidth-16,av=ctl.clientHeight-12,fixed=36+60+12;let padH=Math.round(clamp(cw*.47,130,300)),left=av-padH-fixed;
+  if(left<0){padH=Math.max(110,av-fixed);left=0;}
+  app.style.setProperty('--padH',padH+'px');app.style.setProperty('--plH',Math.round(clamp(36+left*.1,36,48))+'px');app.style.setProperty('--barH',Math.round(clamp(60+left*.32,60,120))+'px');}
+ else if(ROT)ctl.style.height=Math.round(clamp(innerHeight*.36,230,330))+'px';
+ /* 가로 화면에서 조작 칸이 세로로 길면(태블릿·PC) 당점·두께 판을 위아래로 쌓아 공을 크게 */
+ {const pd=$('pads');pd.classList.remove('stk');if(!PORT){const q=pd.getBoundingClientRect();pd.classList.toggle('stk',q.height>q.width*.95);}}
+ const r=st.getBoundingClientRect();
+ DPR=Math.min(2.5,window.devicePixelRatio||1);cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);
+ const tw=ROT?THo:TWo,th=ROT?TWo:THo;SC=Math.min(cv.width/tw,cv.height/th)*.98;
+ OX=(cv.width-tw*SC)/2;OY=(cv.height-th*SC)/2;
+ fitPads();
+ if(!PORT){const a=app.getBoundingClientRect();$('split').style.left=Math.round(ctl.getBoundingClientRect().left-a.left-11)+'px';}}
+function S2(x,y){return ROT?{x:OX+(CL.outer+y)*SC,y:OY+(CL.outer+W-x)*SC}:{x:OX+(CL.outer+x)*SC,y:OY+(CL.outer+y)*SC};}
+function fromScr(px,py){return ROT?[W-((py-OY)/SC-CL.outer),(px-OX)/SC-CL.outer]:[(px-OX)/SC-CL.outer,(py-OY)/SC-CL.outer];}
+const BRp=()=>R*SC;
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);}
+function tableDraw(){const m=SC,Wc=cv.width,Hc=cv.height,p=CL;const A=S2(0,0),B=S2(W,H),a={x:Math.min(A.x,B.x),y:Math.min(A.y,B.y)},b={x:Math.max(A.x,B.x),y:Math.max(A.y,B.y)};
+ const fl=cx.createRadialGradient(Wc/2,Hc/2,Hc*.1,Wc/2,Hc/2,Math.max(Wc,Hc)*.75);fl.addColorStop(0,p.floor0);fl.addColorStop(1,p.floor1);cx.fillStyle=fl;cx.fillRect(0,0,Wc,Hc);
+ const cu=p.cuW*m,rl=(p.outer-p.cuW)*m,rx=a.x-cu-rl,ry=a.y-cu-rl,rw=b.x-a.x+2*(cu+rl),rh=b.y-a.y+2*(cu+rl),rad=.05*m;
+ cx.save();cx.shadowColor='#000c';cx.shadowBlur=.12*m;cx.shadowOffsetY=.03*m;rr(cx,rx,ry,rw,rh,rad);cx.fillStyle=p.rail1;cx.fill();cx.restore();
+ const wd=cx.createLinearGradient(0,ry,0,ry+rh);wd.addColorStop(0,p.rail0);wd.addColorStop(.5,p.rail);wd.addColorStop(1,p.rail0);rr(cx,rx,ry,rw,rh,rad);cx.fillStyle=wd;cx.fill();
+ cx.strokeStyle='rgba(0,0,0,.75)';cx.lineWidth=Math.max(1,.008*m);rr(cx,rx,ry,rw,rh,rad);cx.stroke();
+ cx.save();cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=.03*m;cx.fillStyle=p.cush;cx.fillRect(a.x-cu,a.y-cu,b.x-a.x+2*cu,b.y-a.y+2*cu);cx.restore();
+ const cl=cx.createRadialGradient((a.x+b.x)/2,(a.y+b.y)/2,.1*m,(a.x+b.x)/2,(a.y+b.y)/2,1.6*m);cl.addColorStop(0,p.cloth0);cl.addColorStop(1,p.cloth1);cx.fillStyle=cl;cx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+ cx.strokeStyle=p.line;cx.lineWidth=Math.max(1,.003*m);cx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+ if(GRID){cx.save();cx.strokeStyle='rgba(255,255,255,.17)';cx.lineWidth=Math.max(1,.002*m);cx.setLineDash([.012*m,.012*m]);cx.beginPath();for(let i=1;i<8;i++){const u=S2(W*i/8,0),v=S2(W*i/8,H);cx.moveTo(u.x,u.y);cx.lineTo(v.x,v.y);}for(let i=1;i<4;i++){const u=S2(0,H*i/4),v=S2(W,H*i/4);cx.moveTo(u.x,u.y);cx.lineTo(v.x,v.y);}cx.stroke();cx.restore();}
+ cx.fillStyle=p.dia;cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=Math.max(1,.6*DPR);const dm=(q)=>{cx.save();cx.translate(q.x,q.y);cx.rotate(Math.PI/4);const s=Math.max(.017*m,3.2*DPR);cx.fillRect(-s/2,-s/2,s,s);cx.strokeRect(-s/2,-s/2,s,s);cx.restore();};
+ const off=(p.outer-p.cuW)/2+p.cuW;for(let i=1;i<8;i++){const x=W*i/8;dm(S2(x,-off));dm(S2(x,H+off));}for(let i=1;i<4;i++){const y=H*i/4;dm(S2(-off,y));dm(S2(W+off,y));}}
+/* 테이블 그림 캐시: 크기·보기 방향이 같으면 한 번만 그리고 매 프레임에는 붙이기만 함 */
+const TBC={k:'',c:null};
+function table(){const k=[cv.width,cv.height,SC,OX,OY,ROT,CLOTH_SEL,GRID].join('|');if(TBC.k!==k||!TBC.c){const c=TBC.c||(TBC.c=document.createElement('canvas'));c.width=cv.width;c.height=cv.height;const o=cx;cx=c.getContext('2d');try{tableDraw();}finally{cx=o;}TBC.k=k;}cx.drawImage(TBC.c,0,0);}
+function ball(q,i,alpha=1,ring=null){const p=S2(q[0],q[1]),r=BRp()*1.1,g=cx.createRadialGradient(p.x-r*.35,p.y-r*.4,r*.1,p.x,p.y,r);g.addColorStop(0,['#fff','#fff3a8','#ffb0b0','#ffa8ac'][i]);g.addColorStop(.45,BALL_COL[i]);g.addColorStop(1,['#a9b8b0','#bf8516','#a92a3d','#9c2433'][i]);
+ cx.save();cx.globalAlpha=alpha;cx.shadowColor='#0008';cx.shadowBlur=6*DPR;cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fillStyle=g;cx.fill();cx.shadowColor='transparent';cx.lineWidth=Math.max(1,1.1*DPR);cx.strokeStyle='rgba(0,0,0,.42)';cx.stroke();
+ if(ring){cx.lineWidth=1.1*DPR;cx.strokeStyle=ring;cx.beginPath();cx.arc(p.x,p.y,r+3*DPR,0,7);cx.stroke();}cx.restore();}
+function pulse(q,col){const p=S2(q[0],q[1]),t=performance.now()/1000,r=BRp()*1.1+(5+3*Math.sin(t*5))*DPR;cx.save();cx.lineWidth=1.2*DPR;cx.strokeStyle=col;cx.globalAlpha=.85;cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.stroke();cx.restore();}
+function stick(q,ang,gap,alpha=1){const c=S2(q[0],q[1]),m=SC,dx=Math.cos(ang),dy=Math.sin(ang),tip=R*m+gap*m,len=1.45*m,x0=c.x-dx*tip,y0=c.y-dy*tip,x1=c.x-dx*(tip+len),y1=c.y-dy*(tip+len),nx=-dy,ny=dx,w0=.0065*m,w1=.016*m;
+ cx.save();cx.globalAlpha=alpha;cx.shadowColor='#0009';cx.shadowBlur=.015*m;cx.shadowOffsetY=.01*m;
+ const seg=(u0,u1,c0,c1)=>{const xa=x0+(x1-x0)*u0,ya=y0+(y1-y0)*u0,xb=x0+(x1-x0)*u1,yb=y0+(y1-y0)*u1,wa=w0+(w1-w0)*u0,wb=w0+(w1-w0)*u1;cx.beginPath();cx.moveTo(xa+nx*wa,ya+ny*wa);cx.lineTo(xb+nx*wb,yb+ny*wb);cx.lineTo(xb-nx*wb,yb-ny*wb);cx.lineTo(xa-nx*wa,ya-ny*wa);cx.closePath();
+  const g=cx.createLinearGradient(xa+nx*wa,ya+ny*wa,xa-nx*wa,ya-ny*wa);g.addColorStop(0,c0);g.addColorStop(.5,c1);g.addColorStop(1,c0);cx.fillStyle=g;cx.fill();};
+ seg(0,.012,'#2e6fd6','#5b9bff');seg(.012,.03,'#e9e7e0','#fff');seg(.03,.62,'#c9a26b','#efd3a2');seg(.62,.66,'#1b1b1b','#3a3a3a');seg(.66,.97,'#3b1f12','#6a3a20');seg(.97,1,'#111','#2a2a2a');cx.restore();}
+const scrAng=a=>{const p=S2(0,0),q=S2(Math.cos(a),Math.sin(a));return Math.atan2(q.y-p.y,q.x-p.x);};
+function path(pts,col,dash,w=1.6){if(pts.length<2)return;cx.save();cx.strokeStyle=col;cx.lineWidth=w*DPR;cx.setLineDash(dash.map(v=>v*DPR));cx.lineJoin='round';cx.beginPath();pts.forEach((q,i)=>{const p=S2(q[0],q[1]);i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y);});cx.stroke();cx.restore();}
+
+/* ---------- 코칭 추천 ---------- */
+let coBusy=false;
+async function coachSuggest(force,only){if(!COACH||G.turn!=='me'||G.phase!=='aim'||G.anim||coBusy)return;const tok=G.tok,snap=JSON.stringify([G.obj,G.off,G.tx,G.ty,G.lv,G.dirMode]);
+ coBusy=true;msg(only!=null?`🎓 <b>코칭</b> · ${BALL_KO[only]} 기준 최적 샷 찾는 중…`:'🎓 <b>코칭</b> · AI가 최적 궤적을 찾는 중…');let pk=null;try{pk=await bestShot(0,tok,null,1600,false,only,inFin(0)?G.fin:0);}catch(e){}coBusy=false;
+ if(!pk||tok!==G.tok||G.turn!=='me'||G.phase!=='aim'){return;}
+ if(!force&&JSON.stringify([G.obj,G.off,G.tx,G.ty,G.lv,G.dirMode])!==snap)return;
+ G.dirMode=false;G.obj=pk.obj;G.off=pk.off;G.tx=pk.tx;G.ty=pk.ty;G.lv=pk.lv;CO.key='';ui();drawCard();
+ msg(`🎓 <b>추천 ${pk.sure?(pk.nm||'득점 샷'):'가장 가까운 샷'}</b> · 1적구 ${BALL_KO[pk.obj]} · 조금씩 바꿔 보세요`);say(pk.sure?`추천 샷은 ${pk.nm||'득점 샷'}이에요.`:'확실한 득점 길이 없어 가장 가까운 샷을 골랐어요.');}
+/* ---------- 코칭: 지금 고른 값으로 치면 공들이 어떻게 굴러가는지 미리 보기 ---------- */
+let COACH=false;try{COACH=localStorage.getItem('4q-game-coach2')==='1';}catch(e){}
+const CO={key:'',r:null,j:null,timer:0};
+function coachShot(){if(!canAim())return null;return {angle:G.dirMode?G.dir:aimAngle(G.pos,0,G.obj,G.off),speed:SPD[G.lv],tipX:G.tx,tipY:G.ty};}
+const coachKey=s=>[s.angle.toFixed(5),s.speed,s.tipX.toFixed(3),s.tipY.toFixed(3),G.pos.map(q=>q[0].toFixed(4)+','+q[1].toFixed(4)).join(';')].join('|');
+function coachGet(){if(!COACH)return null;const s=coachShot();if(!s)return null;const k=coachKey(s);
+ if(k!==CO.key&&!CO.timer)CO.timer=setTimeout(()=>{CO.timer=0;const s2=coachShot();if(!s2)return;try{const r=simulateShot(0,s2);CO.r=r;CO.j=judge(r,0);CO.key=coachKey(s2);}catch(e){CO.r=null;CO.key='';}},80);
+ return CO.r?{r:CO.r,j:CO.j,fresh:k===CO.key}:null;}
+const TRC={0:'255,255,255',1:'255,209,102',2:'255,120,120',3:'255,120,120'};
+function drawCoach(){const c=coachGet();if(!c)return;const F=c.r.frames||[];if(F.length<2)return;const fade=c.fresh?1:.45;
+ const tr=b=>F.map(p=>p[b]);
+ for(const b of [1,2,3])path(tr(b),`rgba(${TRC[b]},${.4*fade})`,[2,4],.6);
+ path(tr(0),`rgba(255,255,255,${.9*fade})`,[4,3],.8);
+ const L=F[F.length-1];for(let b=0;b<4;b++){const p=S2(L[b][0],L[b][1]);cx.save();cx.strokeStyle=`rgba(${TRC[b]},${.8*fade})`;cx.lineWidth=.9*DPR;cx.setLineDash([2*DPR,2*DPR]);cx.beginPath();cx.arc(p.x,p.y,BRp(),0,7);cx.stroke();cx.restore();}
+ const cond=G.dirMode?'뱅크':`${thKo(G.off)} · ${tipKo(G.tx,G.ty)} · 세기 ${G.lv}`,t=(c.j.ok?'코칭 ✓ ':'코칭 ✗ ')+c.j.d+' · '+cond;cx.save();cx.font=`800 ${Math.round(12*DPR)}px system-ui`;const tw=cx.measureText(t).width+14*DPR,x0=6*DPR,y0=6*DPR;cx.globalAlpha=fade;cx.fillStyle='rgba(6,12,18,.85)';rr(cx,x0,y0,Math.min(tw,cv.width-12*DPR),22*DPR,8*DPR);cx.fill();cx.fillStyle=c.j.ok?'#6ff0c2':'#ffb4a0';cx.fillText(t,x0+7*DPR,y0+15.5*DPR,cv.width-26*DPR);cx.restore();}
+function draw(){cx.setTransform(1,0,0,1,0,0);table();const A=G.anim?animStep(performance.now()):null;const pos=A?A.pos:G.pos;if(!A)drawCoach();
+ if(!A&&G.phase==='aim'&&G.turn==='me'&&G.obj>=0&&!G.dirMode){const C=G.pos[0],O=G.pos[G.obj],ang=aimAngle(G.pos,0,G.obj,G.off),dx=Math.cos(ang),dy=Math.sin(ang),fx=O[0]-C[0],fy=O[1]-C[1],along=fx*dx+fy*dy,lat=-fx*dy+fy*dx,ins=D*D-lat*lat;
+  if(ins>0&&along>0){const s=along-Math.sqrt(ins),gx2=C[0]+dx*s,gy2=C[1]+dy*s;path([C,[gx2,gy2]],'rgba(255,255,255,.75)',[5,4],.75);const g=S2(gx2,gy2);cx.save();cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=.7*DPR;cx.setLineDash([3*DPR,3*DPR]);cx.beginPath();cx.arc(g.x,g.y,BRp()*1.1,0,7);cx.stroke();cx.restore();}
+  stick(C,scrAng(ang),.035+.006*G.lv,.95);}
+ if(!A&&G.phase==='aim'&&G.turn==='me'&&G.dirMode){const C=G.pos[0],q=cushInfo();path([C,[q.x,q.y]],'rgba(255,255,255,.85)',[5,4],.8);const p=S2(q.x,q.y);cx.save();cx.strokeStyle=q.ball>=0?'#fff':'#ffd166';cx.lineWidth=1*DPR;cx.setLineDash([3*DPR,3*DPR]);cx.beginPath();cx.arc(p.x,p.y,BRp()*1.1,0,7);cx.stroke();cx.setLineDash([]);
+  cx.font=`800 ${Math.round(12*DPR)}px system-ui`;cx.textAlign='center';const tw=cx.measureText(q.ko).width+12*DPR,lx=clamp(p.x,tw/2+4,cv.width-tw/2-4),ly=clamp(p.y-BRp()*3,14*DPR,cv.height-14*DPR);cx.fillStyle='rgba(6,12,18,.85)';rr(cx,lx-tw/2,ly-11*DPR,tw,20*DPR,8*DPR);cx.fill();cx.fillStyle=q.ball===1?'#ffb4a0':'#ffd166';cx.fillText(q.ko,lx,ly+4*DPR);cx.restore();
+  stick(C,scrAng(G.dir),.035+.006*G.lv,.95);}
+ if(A&&COACH&&G.anim.cue===0){const F=G.anim.F,tr=b=>F.map(f=>f.p[b]);for(const b of [1,2,3])path(tr(b),`rgba(${TRC[b]},.35)`,[2,4],.6);path(tr(0),'rgba(255,255,255,.85)',[4,3],.8);}
+ /* 수구 궤적: 지나간 만큼 실선, 2적구에 맞으면 지움 (네 코드 공통 규칙) */
+ if(A){const tt=A.t,An=G.anim;if(tt>0&&tt<An.t2){const pts=[];for(let k=0;k<=A.k;k++)pts.push(An.F[k].p[An.cue]);pts.push(pos[An.cue]);path(pts,An.cue===0?'#ffffff':'#ffd166',[],1);}
+  if(tt<.06){const u=clamp((tt+.42)/.42,0,1),back=u<.7?.08*u/.7:.08*(1-(u-.7)/.3);stick(An.F[0].p[An.cue],scrAng(An.shot.angle),.004+back,tt<0?1:Math.max(0,1-tt/.06));}}
+ for(const i of [0,1,2,3])if(pos&&pos[i])ball(pos[i],i,1,!A&&G.phase!=='over'?(i!==G.cue&&i===G.obj&&!G.dirMode?'rgba(255,255,255,.85)':null):null);
+ if(!A&&G.turn==='me'&&G.phase==='aim'&&G.obj<0&&!G.dirMode&&pos){pulse(pos[2],'#ff8a8a');pulse(pos[3],'#ff8a8a');}
+ drawCardTick();requestAnimationFrame(draw);}
+/* ===================== 조작 패널 — 테이블을 보면서 조정 (전체 화면 창 없음) =====================
+   당점 판(수구 정면 · 연두 점) · 두께 판(1적구 가운데 고정 + 앞에 겹친 수구를 좌우로) · 세기 막대(10단계)
+   MODE 'A' = 당점·두께 나란히 + 아래 세기/샷 줄 · MODE 'B' = 두께/당점/세기 탭으로 하나씩 크게 + 오른쪽 샷 */
+const PAD={tip:$('cTip'),th:$('cTh'),pw:$('cPw')},PG={};let TAB='th';
+function setTab(t){TAB=t;if(MODE!=='B')return;for(const [k,id] of [['th','pdTh'],['tip','pdTip'],['pw','pdPw']]){$(id).classList.toggle('on',k===t);}for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t);fitPads();}
+function fitPads(){const d=Math.min(2.5,window.devicePixelRatio||1);for(const k in PAD){const c=PAD[k],r=c.getBoundingClientRect();if(!r.width||!r.height){PG[k]=null;continue;}c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);PG[k]={d,w:c.width,h:c.height,g:c.getContext('2d')};}drawCard();}
+function grad(g,px,py,Rr,i){const c=CARD_BALL[i],gr=g.createRadialGradient(px-Rr*.35,py-Rr*.4,Rr*.1,px,py,Rr);gr.addColorStop(0,c[0]);gr.addColorStop(.55,c[1]);gr.addColorStop(1,c[2]);return gr;}
+let cardDirty=true;function drawCard(){cardDirty=true;}
+const liveNow=()=>G.cue>=0&&(G.obj>=0||G.dirMode);
+/* 수구 정면(당점 눈금) 그리기 — 당점 판과 돋보기 공용 */
+function tipBall(g,x,y,Rr,d,cueI){g.beginPath();g.arc(x,y,Rr,0,7);g.fillStyle=grad(g,x,y,Rr,cueI);g.fill();g.lineWidth=Math.max(1,Rr/30);g.strokeStyle='rgba(0,0,0,.5)';g.stroke();
+ g.strokeStyle='rgba(40,55,50,.55)';g.lineWidth=Math.max(1,Rr/45);g.beginPath();g.moveTo(x-Rr,y);g.lineTo(x+Rr,y);g.moveTo(x,y-Rr);g.lineTo(x,y+Rr);g.stroke();
+ g.save();g.setLineDash([2*d,3*d]);g.strokeStyle='rgba(40,55,50,.45)';for(let k=1;k<=3;k++){g.beginPath();g.arc(x,y,Rr*k*TIP,0,7);g.stroke();}g.restore();
+ const tx=x+G.tx*Rr,ty=y-G.ty*Rr,dr=Math.max(5.5*d,Rr*.1);g.beginPath();g.arc(tx,ty,dr,0,7);g.fillStyle='#6ff0c2';g.fill();g.strokeStyle='#0b0f14';g.lineWidth=Math.max(1.5,Rr/30);g.stroke();}
+/* 겹침 그림(1적구 뒤 가운데 + 수구 앞) — 두께 판과 돋보기 공용 */
+function thBalls(g,bx0,cy,Rr,cueI,objI,Wd,Hh){const ox=G.dirMode?-9999:bx0,qx=G.dirMode?bx0:bx0-G.off*2*Rr;
+ g.beginPath();g.arc(ox,cy,Rr,0,7);g.fillStyle=grad(g,ox,cy,Rr,objI);g.fill();g.lineWidth=Math.max(1,Rr/30);g.strokeStyle='rgba(0,0,0,.45)';g.stroke();
+ g.save();g.beginPath();g.rect(0,0,Wd,Hh);g.arc(ox,cy,Rr,0,Math.PI*2,true);g.clip();g.beginPath();g.arc(qx,cy,Rr,0,7);g.fillStyle=grad(g,qx,cy,Rr,cueI);g.fill();g.restore();
+ g.save();g.beginPath();g.arc(ox,cy,Rr,0,7);g.clip();g.globalAlpha*=.72;g.beginPath();g.arc(qx,cy,Rr,0,7);g.fillStyle=grad(g,qx,cy,Rr,cueI);g.fill();g.restore();
+ g.beginPath();g.arc(qx,cy,Rr,0,7);g.lineWidth=Math.max(1,Rr/30);g.strokeStyle='rgba(0,0,0,.5)';g.stroke();return qx;}
+function drawCardTick(){if(!cardDirty)return;cardDirty=false;const live=liveNow(),cueI=G.cue>=0?G.cue:0,objI=G.obj>=0?G.obj:2,al=live?1:.35;let P;
+ if((P=PG.tip)){const {g,d,w,h}=P,top=(MODE==='A'?24:8)*d,Rr=Math.max(8,Math.min(w/2-10*d,(h-top-10*d)/2));P.R=Rr;P.cx=w/2;P.cy=top+(h-top)/2;g.clearRect(0,0,w,h);g.globalAlpha=al;tipBall(g,P.cx,P.cy,Rr,d,cueI);
+  g.globalAlpha=al*.8;g.fillStyle='#8ea0b2';g.font=`700 ${Math.round(10*d)}px system-ui`;g.textAlign='center';if(Rr>46*d){g.fillText('밀기',P.cx,P.cy-Rr+13*d);g.fillText('끌기',P.cx,P.cy+Rr-6*d);}g.globalAlpha=1;}
+ if((P=PG.th)){const {g,d,w,h}=P,top=(MODE==='A'?24:8)*d,ic=30*d,Rr=Math.max(8,Math.min((w-16*d)/5.2,(h-top-ic-6*d)/2));P.R=Rr;P.cx=w/2;P.cy=top+(h-top-ic)/2;g.clearRect(0,0,w,h);g.globalAlpha=al;
+  const qx=thBalls(g,P.cx,P.cy,Rr,cueI,objI,w,h);P.qx=qx;
+  /* 수구 바로 아래: 손가락 + 좌우 화살표 — 수구를 좌우로 끄는 자리 */
+  if(live&&G.turn==='me'){const y=P.cy+Rr+ic*.62,x=clamp(qx,34*d,w-34*d),a=11*d;g.globalAlpha=1;g.fillStyle='#6ff0c2';for(const s of [-1,1]){g.beginPath();g.moveTo(x+s*(a*2.9),y);g.lineTo(x+s*(a*1.75),y-a*.72);g.lineTo(x+s*(a*1.75),y+a*.72);g.closePath();g.fill();}
+   g.font=`${Math.round(19*d)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('👆',x,y+1*d);g.textBaseline='alphabetic';}
+  g.globalAlpha=1;}
+ if((P=PG.pw)){const {g,d,w,h}=P,top=(MODE==='A'?0:8)*d,pd=6*d,lab=MODE==='A'?64*d:0,x0=pd+lab,gp=Math.max(2*d,w*.008),ww=(w-x0-pd-gp*(NLV-1))/NLV,sh=Math.min(h-top-2*pd,150*d),y0=top+(h-top-sh)/2;P.x0=x0;P.ww=ww;P.gp=gp;g.clearRect(0,0,w,h);
+  for(let i=0;i<NLV;i++){const xx=x0+i*(ww+gp),on=i<G.lv,hh=MODE==='A'?sh:sh*(.45+.55*(i+1)/NLV);g.globalAlpha=al;g.fillStyle=on?(i>=8?'#ff8a5c':i>=6?'#ffb35c':'#6ff0c2'):'rgba(255,255,255,.14)';rr(g,xx,y0+sh-hh,ww,hh,Math.min(6*d,ww/3));g.fill();
+   g.fillStyle=on?'#04251a':'#8ea0b2';g.font=`800 ${Math.round(Math.min(13*d,ww*.6))}px system-ui`;g.textAlign='center';g.fillText(String(i+1),xx+ww/2,y0+sh-Math.min(hh/2,14*d)+4*d);}
+  g.globalAlpha=1;}
+ readout();}
+/* 돋보기: 누르고 있는 동안 손가락 위에 1.4배로 — 손가락에 가려도 보임 */
+const LP=$('loupe'),lg=LP.getContext('2d');
+function loupe(kind,e){const d=Math.min(2.5,window.devicePixelRatio||1),S=108;if(LP.width!==S*d){LP.width=LP.height=S*d;}LP.style.display='block';LP.style.left=clamp(e.clientX-S/2,4,innerWidth-S-4)+'px';LP.style.top=Math.max(4,e.clientY-S-46)+'px';
+ const g=lg,w=S*d,P=PG[kind],cueI=G.cue>=0?G.cue:0;g.clearRect(0,0,w,w);g.save();g.beginPath();g.arc(w/2,w/2,w/2-2*d,0,7);g.clip();g.fillStyle='#0a1018';g.fillRect(0,0,w,w);
+ if(kind==='tip'){const Rr=P.R*1.4;tipBall(g,w/2-G.tx*Rr,w/2+G.ty*Rr,Rr,d,cueI);}
+ else{const Rr=w/5.4;thBalls(g,w/2+G.off*Rr,w/2-6*d,Rr,cueI,G.obj>=0?G.obj:2,w,w);g.fillStyle='#fff';g.font=`800 ${Math.round(12*d)}px system-ui`;g.textAlign='center';g.fillText(G.dirMode?'뱅크':thKo(G.off),w/2,w-12*d);}
+ g.restore();g.strokeStyle='#6ff0c2';g.lineWidth=2*d;g.beginPath();g.arc(w/2,w/2,w/2-2*d,0,7);g.stroke();}
+const loupeOff=()=>{LP.style.display='none';};
+let cdrag=null,lastTap=0;
+const needObj=()=>{if(canAim())return false;toast(G.turn==='me'&&G.phase==='aim'?'테이블에서 1적구(빨간공)를 먼저 누르세요':'내 차례에 조정할 수 있어요',1500);return true;};
+function padPt(k,e){const r=PAD[k].getBoundingClientRect(),d=PG[k].d;return [(e.clientX-r.left)*d,(e.clientY-r.top)*d];}
+function padDown(k,e){if(!PG[k]||needObj())return;const [px,py]=padPt(k,e);
+ if(k==='tip'){const now=performance.now();if(now-lastTap<330){lastTap=0;G.tx=0;G.ty=0;buzz();drawCard();return;}lastTap=now;}
+ cdrag={k,id:e.pointerId,sx:px,soff:G.off,sdir:G.dir};try{PAD[k].setPointerCapture(e.pointerId);}catch(_){}if(k!=='th')padMove(k,px,py);if(k!=='pw')loupe(k,e);e.preventDefault();}
+function padMove(k,px,py){const P=PG[k];
+ if(k==='pw'){const l=clamp(Math.ceil((px-P.x0+P.gp/2)/(P.ww+P.gp)),1,NLV);if(l!==G.lv){G.lv=l;buzz();}}
+ else if(k==='tip'){let x=(px-P.cx)/P.R,y=-(py-P.cy)/P.R;const L=Math.hypot(x,y);if(L>TMAX){x*=TMAX/L;y*=TMAX/L;}const sn=v=>Math.abs(v)<.05?0:v,c0=tipClock(G.tx,G.ty);G.tx=sn(x);G.ty=sn(y);const c1=tipClock(G.tx,G.ty);if(c0.n!==c1.n||c0.h!==c1.h)buzz();}
+ else if(G.dirMode){G.dir=cdrag.sdir+(cdrag.sx-px)/P.R*.035;syncDir();}
+ else{let o=clamp(cdrag.soff+(cdrag.sx-px)/(2*P.R),-.98,.98);o=clamp(Math.round(o*16)/16,-.98,.98);if(o!==G.off){G.off=o;buzz();}}   /* 두께는 1/16(반 칸)씩 자석처럼 */
+ drawCard();}
+for(const k in PAD){const c=PAD[k];c.addEventListener('pointerdown',e=>padDown(k,e));
+ c.addEventListener('pointermove',e=>{if(!cdrag||cdrag.k!==k||e.pointerId!==cdrag.id)return;const [px,py]=padPt(k,e);padMove(k,px,py);if(k!=='pw')loupe(k,e);e.preventDefault();});
+ const end=e=>{if(cdrag&&e.pointerId===cdrag.id){cdrag=null;loupeOff();}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
+if(MODE==='B')$('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t);};
+$('nL').onclick=()=>{if(needObj())return;if(G.dirMode){G.dir-=.0035;syncDir();return;}G.off=clamp(G.off+1/32,-.98,.98);buzz();drawCard();};
+$('nR').onclick=()=>{if(needObj())return;if(G.dirMode){G.dir+=.0035;syncDir();return;}G.off=clamp(G.off-1/32,-.98,.98);buzz();drawCard();};
+$('bTipR').onclick=()=>{G.tx=0;G.ty=0;buzz();drawCard();};
+$('nCo').onclick=()=>coachSuggest(true,G.obj>=2&&!G.dirMode?G.obj:null);
+function coUi(){$('nCo').style.display=COACH?'':'none';}coUi();
+$('shot').onclick=()=>myShot();
+/* 테이블 터치: 빨간공 근처 = 1적구 고르기 · 빈 곳 = 뱅크샷 방향(누른 채 끌면 쿠션 지점이 따라 움직임) */
+let tdrag=null;
+function tablePt(e){const r=cv.getBoundingClientRect();return fromScr((e.clientX-r.left)*DPR,(e.clientY-r.top)*DPR);}
+cv.addEventListener('pointerdown',e=>{if(G.turn!=='me'||G.anim||G.phase!=='aim')return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;let best=-1,bd=1e9;
+ for(const i of [1,2,3]){const p=S2(G.pos[i][0],G.pos[i][1]),d=Math.hypot(p.x-px,p.y-py);if(d<bd){bd=d;best=i;}}
+ if(best>0&&bd<Math.max(BRp()*2.4,20*DPR)){if(best===1){say('노란공은 상대 공이에요. 맞히면 파울이에요.');return;}if(G.obj<0&&G.my){G.off=G.my.off;G.tx=G.my.tx;G.ty=G.my.ty;G.lv=G.my.lv;}G.dirMode=false;G.obj=best;setTab('th');ui();if(COACH)coachSuggest(true,best);return;}
+ const q=tablePt(e),C=G.pos[0];if(Math.hypot(q[0]-C[0],q[1]-C[1])<R*1.5)return;
+ G.dirMode=true;G.obj=-1;G.dir=Math.atan2(q[1]-C[1],q[0]-C[0]);tdrag=e.pointerId;try{cv.setPointerCapture(e.pointerId);}catch(_){}msg('<b>뱅크샷</b> · 끌어서 쿠션 지점 조정 · 빨간공에 닿으면 바로 두께로 바뀜');syncDir();e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(tdrag!==e.pointerId)return;const q=tablePt(e),C=G.pos[0];if(Math.hypot(q[0]-C[0],q[1]-C[1])>R*1.5){G.dir=Math.atan2(q[1]-C[1],q[0]-C[0]);syncDir();}e.preventDefault();});
+/* 방향선이 빨간공에 닿으면 그 공이 1적구 · 선이 공의 왼쪽/오른쪽을 지나는 만큼 두께로 바꿈 */
+function syncDir(){const C=G.pos[0],a=G.dir,dx=Math.cos(a),dy=Math.sin(a);let hit=-1,bt=1e9;
+ for(const b of [1,2,3]){const O=G.pos[b],fx=O[0]-C[0],fy=O[1]-C[1],al=fx*dx+fy*dy,la=-fx*dy+fy*dx;if(al>0&&Math.abs(la)<D*.985){const t=al-Math.sqrt(D*D-la*la);if(t<bt){bt=t;hit=b;}}}
+ const tr=[dx<0?(R-C[0])/dx:1e9,dx>0?(W-R-C[0])/dx:1e9,dy<0?(R-C[1])/dy:1e9,dy>0?(H-R-C[1])/dy:1e9];if(hit>=0&&bt>Math.min(...tr.filter(v=>v>0)))hit=-1;
+ if(hit>=2){const O=G.pos[hit],la=-(O[0]-C[0])*dy+(O[1]-C[1])*dx;G.off=clamp(la/D,-.98,.98);if(Math.abs(G.off)<.02)G.off=0;if(G.obj!==hit||G.dirMode){G.obj=hit;G.dirMode=false;msg(`1적구 <b>${BALL_KO[hit]}</b> · 두께 ${thKo(G.off)} · 계속 끌면 조정`);}}
+ else if(!G.dirMode){G.dirMode=true;G.obj=-1;msg('<b>뱅크샷</b> · 끌어서 쿠션 지점 조정 · 빨간공에 닿으면 바로 두께로 바뀜');}
+ ui();}
+const tend=e=>{if(tdrag===e.pointerId)tdrag=null;};cv.addEventListener('pointerup',tend);cv.addEventListener('pointercancel',tend);
+
+/* 경계 손잡이 끌기 */
+{const sp=$('split');let sd=null,raf=0,lastUp=0;
+ const setW=x=>{const a=$('app').getBoundingClientRect();SPLIT=clamp(a.right-x,SPL_MIN,Math.max(SPL_MIN,innerWidth-SPL_LEFT))/innerWidth;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();});};
+ sp.addEventListener('pointerdown',e=>{sd=e.pointerId;sp.classList.add('on');try{sp.setPointerCapture(sd);}catch(_){}e.preventDefault();});
+ sp.addEventListener('pointermove',e=>{if(sd!==e.pointerId)return;setW(e.clientX);e.preventDefault();});
+ const up=e=>{if(sd!==e.pointerId)return;sd=null;sp.classList.remove('on');const now=performance.now();if(e.type==='pointerup'&&now-lastUp<350){SPLIT=0;lastUp=0;}else lastUp=now;try{if(SPLIT)localStorage.setItem('4q-game-split',SPLIT.toFixed(4));else localStorage.removeItem('4q-game-split');}catch(_){}fit();};
+ sp.addEventListener('pointerup',up);sp.addEventListener('pointercancel',up);}
+$('bView').onclick=()=>setView(VIEW==='v'?'h':'v');setView(VIEW);
+
+/* ===================== 설정 · 모드 ===================== */
+function info(html){$('infoBx').innerHTML=html;$('info').classList.add('on');const a=$('bAgain');if(a)a.onclick=()=>{$('info').classList.remove('on');newGame();};}
+$('info').onclick=e=>{if(e.target.id==='info'||e.target.closest('[data-x]'))$('info').classList.remove('on');};
+$('modes').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b||b.dataset.m==='ai')return;
+ info(`<h3>🌐 온라인 대전 <button data-x>✕</button></h3><p class="small">다음 버전: 방을 만들면 초대 링크가 생기고, 카카오톡·문자로 보내면 상대가 웹에서 바로 들어옵니다(설치 없이 · 원하면 홈 화면에 추가). 두 사람이 번갈아 치며 샷 값만 주고받고, 공 움직임은 양쪽에서 같은 엔진으로 계산합니다.</p>`);};
+$('bSay').onclick=()=>{SAY=!SAY;try{localStorage.setItem('4q-game-say',SAY?'1':'0');}catch(e){}$('bSay').textContent=SAY?'🔊':'🔇';if(SAY)say('음성을 켰어요.');else try{speechSynthesis.cancel();}catch(e){}};$('bSay').textContent=SAY?'🔊':'🔇';
+$('bSet').onclick=()=>{let aiH=G.aiH,me=G.target[0],fin=G.fin;
+ const draw2=()=>info(`<h3>⚙️ AI 대전 설정 <button data-x>✕</button></h3>
+ <div class="lab">AI 점수(4구 수지 = 실력 · 목표 점수)</div><div class="seg" id="sAiH">${PTS.map(p=>`<button data-v="${p}" class="${aiH===p?'on':''}">${AI_LV[p].su}점<br><small>${AI_LV[p].n}</small></button>`).join('')}</div>
+ <div class="lab">코칭 · 내 차례마다 AI가 최적 샷(두께·당점·세기)을 골라 주고, 조정하면 예상 궤적이 바로 바뀜</div><div class="seg" id="sCo"><button data-v="0" class="${COACH?'':'on'}">코칭 끄기</button><button data-v="1" class="${COACH?'on':''}">🎓 코칭 켜기</button></div>
+ <div class="lab">테이블 색</div><div class="seg" id="sCloth">${Object.keys(CLOTH_KO).map(c=>`<button data-v="${c}" class="${CLOTH_SEL===c?'on':''}"><i class="sw" style="background:${CLOTH_KO[c][1]}"></i>${CLOTH_KO[c][0]}</button>`).join('')}</div>
+ <div class="lab">격자 · 포인트(다이아몬드)를 잇는 점선</div><div class="seg" id="sGrid"><button data-v="0" class="${GRID?'':'on'}">격자 끄기</button><button data-v="1" class="${GRID?'on':''}">격자 켜기</button></div>
+ <div class="lab">내 목표 점수(득점 1번 = 10점)</div><div class="seg" id="sMeT">${PTS.map(p=>`<button data-v="${p}" class="${me===p?'on':''}">${p*10}점</button>`).join('')}</div>
+ <div class="lab">마무리 · 목표에 닿은 뒤 이 쿠션 수를 채운 득점으로 끝냄</div><div class="seg" id="sFin">${[0,1,3].map(f=>`<button data-v="${f}" class="${fin===f?'on':''}">${FIN_KO[f]}</button>`).join('')}</div>
+ <table class="t"><tr><th>수지</th><th>AI가 치는 샷</th><th>겨냥 오차</th></tr>${PTS.map(p=>`<tr><td>${AI_LV[p].su} ${AI_LV[p].n}</td><td>${AI_LV[p].ok?AI_LV[p].ok.join(' · '):'모든 샷'}</td><td>±${AI_LV[p].ea}°</td></tr>`).join('')}</table>
+ <p class="small muted">나는 흰 공, AI는 노란공 · 초구는 내가 칩니다. 빨간공 두 개를 맞히면 10점을 얻고 계속 치고, 실패하거나 상대 공을 맞히면(파울) 차례가 넘어갑니다.</p>
+ <button class="big" id="bStart">이 설정으로 새 경기</button>`);
+ draw2();const wire=()=>{const seg=(id,f)=>{$(id).onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;f(+b.dataset.v);draw2();wire();};};
+  seg('sAiH',v=>aiH=v);seg('sMeT',v=>me=v);seg('sFin',v=>fin=v);
+  $('sCloth').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;setCloth(b.dataset.v);draw2();wire();};
+  $('sGrid').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;setGrid(b.dataset.v==='1');draw2();wire();};
+  $('sCo').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;COACH=b.dataset.v==='1';CO.key='';CO.r=null;try{localStorage.setItem('4q-game-coach2',COACH?'1':'0');}catch(_){}toast(COACH?'코칭 켬 · AI 추천 샷과 예상 궤적이 보여요':'코칭 끔',1400);coUi();draw2();wire();if(COACH){$('info').classList.remove('on');coachSuggest(true);}};
+  $('bStart').onclick=()=>{G.aiH=aiH;G.target[0]=me;G.fin=fin;try{localStorage.setItem('4q-game-cfg2',JSON.stringify({aiH,me,fin}));}catch(e){}$('info').classList.remove('on');newGame();};};wire();};
+
+/* 전체 화면 */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function goFs(on,loud){const d=document.documentElement;try{if(on&&!fsEl()){const f=d.requestFullscreen||d.webkitRequestFullscreen||d.mozRequestFullScreen;if(!f){if(loud)toast('이 브라우저는 전체 화면이 안 돼요 · 홈 화면에 추가로 여세요');return;}const p=f.call(d,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{if(loud)toast('브라우저가 전체 화면을 막았어요 · ⛶ 버튼을 눌러 보세요');});}else if(!on&&fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}}catch(e){}}
+let FS_AUTO=true;try{FS_AUTO=localStorage.getItem('4q-game-fs')!=='0';}catch(e){}
+document.addEventListener('click',function f1(e){if(e.target&&e.target.id==='bGo')return;document.removeEventListener('click',f1,true);if(FS_AUTO)goFs(true);},true);
+$('bFs').onclick=()=>{const on=!fsEl();FS_AUTO=on;try{localStorage.setItem('4q-game-fs',on?'1':'0');}catch(e){}goFs(on,true);};
+document.addEventListener('fullscreenchange',()=>setTimeout(fit,120));
+/* ===================== 시작 ===================== */
+window.addEventListener('resize',()=>fit());
+fit();requestAnimationFrame(draw);
+try{const mf={name:'4Q 당구 게임',short_name:'4Q 당구',display:'fullscreen',orientation:'any',background_color:'#0a1018',theme_color:'#0a1018',start_url:location.href.split('#')[0],icons:[{src:$('logo').src,sizes:'any',type:'image/svg+xml'}]};$('mf').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));}catch(e){}
+const STANDALONE=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(STANDALONE){$('start').classList.add('off');newGame();}
+else{$('bGo').onclick=()=>{FS_AUTO=true;try{localStorage.setItem('4q-game-fs','1');}catch(e){}goFs(true,true);$('start').classList.add('off');setTimeout(()=>{fit();newGame();},150);};}
+window.__game={G,PH,myShot,aiTurn,newGame,simulateShot,judge,bestShot,aimAngle,setTab,PG};
+</script>
+</body>
+</html>
