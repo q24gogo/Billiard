@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="4Q 당구">
 <link rel="manifest" id="mf">
-<title>4Q 당구 게임 v1.3A</title>
+<title>4Q 당구 게임 v1.4A</title>
 <style>
 :root{--bg:#0a1018;--panel:#111a25;--line:#22313f;--text:#e9eef5;--muted:#8ea0b2;--mint:#6ff0c2;--gold:#ffd166;--edge:#7cc4ff;--me:#f4f7ef;--ai:#f8cc35}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -25,6 +25,7 @@ header{grid-area:h;display:flex;align-items:center;gap:6px;padding:4px 8px 3px;m
 .modes button{border:0;min-height:28px;padding:1px 9px;border-radius:9px;background:transparent;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
 .modes button.on{background:#1c3a33;color:var(--mint)}
 .iconb{min-height:32px;width:34px;padding:0;font-size:15px;flex:none}
+#bPrac{filter:grayscale(1);opacity:.6}#bPrac.on{filter:none;opacity:1;border-color:var(--mint);background:#10241f}
 #stage{grid-area:s;position:relative;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(6,14,20,.9);border:2px solid var(--mint);border-radius:18px;padding:10px 22px;font-size:26px;font-weight:900;color:var(--mint);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3;white-space:nowrap}
@@ -70,7 +71,8 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}ta
 #start{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#16324a,#0a1018 70%);display:flex;align-items:center;justify-content:center;text-align:center}
 #start.off{display:none}#start img{width:96px;height:96px;border-radius:20px;box-shadow:0 10px 30px #0008}#start h1{margin:14px 0 4px;font-size:26px}#start p{margin:0 14px 22px;color:var(--muted)}
 #bGo{min-width:220px;min-height:58px;font-size:20px;font-weight:900;border:0;border-radius:16px;background:linear-gradient(180deg,#2bd39a,#12a072);color:#04251a;box-shadow:0 8px 22px rgba(18,160,114,.4)}#start small{display:block;margin-top:12px;color:#6d7f90}
-@media (max-width:430px){.brand .tx{display:none}.modes button{padding:1px 7px}.iconb{width:31px}}
+@media (max-width:430px){.brand .tx{display:none}header{gap:4px}.modes button{padding:1px 6px}.iconb{width:29px}}
+@media (max-width:375px){.ver{display:none}}
 /* 세로 화면 + 테이블 가로: 당점·두께 판을 공 크기에 맞게 줄이고, 남는 높이는 점수판·세기·샷과 사이 간격으로 */
 #app.port:not(.rotP) #ctl{justify-content:space-evenly}
 #app.port:not(.rotP).mA #pads{flex:none;height:var(--padH,auto)}
@@ -101,10 +103,10 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}ta
 <div id="app" class="mA">
  <header>
   <img id="logo" alt="4Q" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338b6ff'/><stop offset='1' stop-color='%231f5ca6'/></linearGradient></defs><rect width='96' height='96' rx='20' fill='url(%23g)'/><circle cx='22' cy='74' r='9' fill='%23ef4f57'/><circle cx='74' cy='22' r='9' fill='%23f8cc35'/><text x='48' y='62' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23fff'>4Q</text></svg>">
-  <div class="brand"><span class="tx">4Q 당구 게임</span><span class="ver">v1.3A</span></div>
+  <div class="brand"><span class="tx">4Q 당구 게임</span><span class="ver">v1.4A</span></div>
   <div class="modes" id="modes"><button data-m="ai" class="on">AI 대전</button><button data-m="online">온라인</button></div>
   <button class="iconb" id="bView" title="테이블 가로/세로">▭</button><button class="iconb" id="bFs" title="전체 화면">⛶</button>
-  <button class="iconb" id="bSay" title="음성 켜기/끄기">🔊</button>
+  <button class="iconb" id="bPrac" title="연습 모드: AI는 쉬고 혼자 치기 + ↩ 다시 치기">🎯</button><button class="iconb" id="bSay" title="음성 켜기/끄기">🔊</button>
   <button class="iconb" id="bSet" title="경기 설정 · 새 경기">⚙️</button>
  </header>
  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="hint"></div><button class="stb" id="bRep" title="방금 샷을 0.5배속으로 다시 보기" style="display:none">↺ 0.5×</button><button class="stb" id="bRe" title="연습 모드: 방금 친 자리에서 다시 치기" style="display:none">↩ 다시 치기</button><button class="stb" id="nCo" title="AI 추천 샷 다시 보기">🎓 추천</button></div>
@@ -121,7 +123,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}ta
 </div>
 <canvas id="loupe"></canvas>
 <div id="info"><div class="bx" id="infoBx"></div></div>
-<div id="start"><div class="sb"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338b6ff'/><stop offset='1' stop-color='%231f5ca6'/></linearGradient></defs><rect width='96' height='96' rx='20' fill='url(%23g)'/><circle cx='22' cy='74' r='9' fill='%23ef4f57'/><circle cx='74' cy='22' r='9' fill='%23f8cc35'/><text x='48' y='62' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23fff'>4Q</text></svg>" alt="4Q"><h1>4Q 당구 게임</h1><p>4구 AI 대전 · 나 = 흰 공 · AI = 노란공 · 빨간공 두 개를 맞히면 10점</p><button id="bGo">▶ 경기 시작</button><small>누르면 전체 화면으로 시작해요</small></div></div>
+<div id="start"><div class="sb"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2338b6ff'/><stop offset='1' stop-color='%231f5ca6'/></linearGradient></defs><rect width='96' height='96' rx='20' fill='url(%23g)'/><circle cx='22' cy='74' r='9' fill='%23ef4f57'/><circle cx='74' cy='22' r='9' fill='%23f8cc35'/><text x='48' y='62' font-family='system-ui,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23fff'>4Q</text></svg>" alt="4Q"><h1>4Q 당구 게임</h1><p>4구 AI 대전 · 나 = 흰 공 · AI = 노란공 · 빨간공 두 개를 맞히면 10점 · 노란공을 맞히면 파울 -10점</p><button id="bGo">▶ 경기 시작</button><small>누르면 전체 화면으로 시작해요</small></div></div>
 <script>/* Q4Phys — 4구 당구 2D 물리 시뮬레이터 (코칭 교정·추천용)
    단위: m, s. 좌표 y 아래 방향(영상과 같음). 공 4개(0 흰 · 1 노랑 · 2,3 빨강).
    모델: 천 위 미끄럼(μs)→구름(μr) 전환, 상하 회전(밀기·끌기), 좌우 회전(쿠션 반사각 변화),
@@ -391,7 +393,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 const MODE='A';   /* 조작 패널: A = 당점·두께 나란히 + 세기/샷 줄 · B = 탭 전환 */
 /* 4Q 당구 게임 — 3Q 당구 게임과 같은 화면·흐름. 물리 = 4Q 교과서·랩과 같은 Q4Phys, 샷 이름 = Q4PSearch.name4 */
 const PH=window.Q4Phys,PS=window.Q4PSearch,PM=PH.mk({mur:.007,mus:.12,ec:.65,ech:.65,muc:.4,crev:.5,eb:.9,spz:9});   /* 테이블 물리 = 교과서 내장 실전 학습값 */
-const W=PM.W,H=PM.H,R=PM.R,D=2*R,VER='v1.3A';
+const W=PM.W,H=PM.H,R=PM.R,D=2*R,VER='v1.4A';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BALL_KO=['흰 공','노란공','빨간공','빨간공'],BALL_COL=['#f4f7ef','#f8cc35','#ef4f57','#e8434f'];
 const CARD_BALL=[['#ffffff','#f4f7ef','#a9b8b0'],['#fffbe3','#ffd83d','#e9b30f'],['#ffb0b0','#ef4f57','#a92a3d'],['#ffa8ac','#e8434f','#9c2433']];
@@ -445,11 +447,10 @@ function statHtml(){const nm=Object.entries(ST.nm).sort((a,b)=>b[1]-a[1]).slice(
  return `<div class="lab">📊 내 기록 (연습 모드 제외)</div><table class="t"><tr><td>경기 ${ST.g} · 승 ${ST.w} (승률 ${ST.g?Math.round(100*ST.w/ST.g):0}%)</td><td>에버리지 <b>${(10*ST.made/Math.max(1,ST.inn)).toFixed(1)+'점'}</b></td></tr><tr><td>샷 성공률 ${ST.shots?Math.round(100*ST.made/ST.shots):0}% (${ST.made}/${ST.shots})</td><td>최고 하이런 ${ST.hr}</td></tr>${ST.rec?`<tr><td colspan="2">최근 ${ST.rec.length}경기 · ${ST.rec.split('').join(' ')}</td></tr>`:''}${nm?`<tr><td colspan="2">구질별 득점 횟수 · ${nm}</td></tr>`:''}</table>
  <div class="seg"><button id="bGuide">❓ 치는 법</button><button id="bStReset">기록 지우기</button></div>`;}
 /* ---------- 처음 한 번 보여 주는 3단계 안내 (설정 → 치는 법에서 다시 보기) ---------- */
-function guide(){info(`<h3>치는 법 · 3단계 <button data-x>✕</button></h3><p class="small">① 테이블에서 <b>1적구(빨간공)</b>를 누릅니다. 빈 곳을 누르고 끌면 뱅크샷 방향.<br>② <b>두께</b>(겹친 수구를 좌우로 끌기 · ◀ ▶ 미세 조정)와 <b>당점</b>(연두 점 옮기기 · 두 번 누르면 정중앙)을 정합니다.<br>③ <b>세기</b> 1~10을 고르고 <b>샷</b>.<br>빨간공 두 개를 맞히면 10점, 노란공(상대 공)을 맞히면 파울.</p><p class="small muted">테이블 왼쪽 아래 ↺ 0.5× = 방금 샷 느리게 다시 보기 · 가로 화면에서는 테이블과 조작 칸 경계를 끌어 크기 조정 · 이 안내는 ⚙️ 설정 → ❓ 치는 법에서 다시 볼 수 있어요.</p><button class="big" data-x>시작</button>`);}
+function guide(){info(`<h3>치는 법 · 3단계 <button data-x>✕</button></h3><p class="small">① 테이블에서 <b>1적구(빨간공)</b>를 누릅니다. 빈 곳을 누르고 끌면 뱅크샷 방향.<br>② <b>두께</b>(겹친 수구를 좌우로 끌기 · ◀ ▶ 미세 조정)와 <b>당점</b>(연두 점 옮기기 · 두 번 누르면 정중앙)을 정합니다.<br>③ <b>세기</b> 1~10을 고르고 <b>샷</b>.<br>빨간공 두 개를 맞히면 10점, 노란공(상대 공)을 맞히면 파울(-10점).</p><p class="small muted">테이블 왼쪽 아래 ↺ 0.5× = 방금 샷 느리게 다시 보기 · 가로 화면에서는 테이블과 조작 칸 경계를 끌어 크기 조정 · 이 안내는 ⚙️ 설정 → ❓ 치는 법에서 다시 볼 수 있어요. · 위쪽 🎯 = 연습 모드(AI 쉬고 혼자 치기 + ↩ 다시 치기)</p><button class="big" data-x>시작</button>`);}
 function firstGuide(){try{if(localStorage.getItem(KEY+'-guide'))return;localStorage.setItem(KEY+'-guide','1');}catch(e){return;}setTimeout(guide,500);}
-/* ---------- 0.5배속 다시 보기 · 쿠션 번호 배지 ---------- */
+/* ---------- 0.5배속 다시 보기 ---------- */
 function replay(){const L=G.last;if(!L||G.anim||G.turn!=='me'||G.phase!=='aim')return;G.phase='replay';ui();G.anim={...L,si:0,k0:0,rate:.5,replay:true,T0:performance.now()+300,tok:G.tok,res:()=>{G.phase='aim';ui();}};}
-function czDraw(list,t){cx.save();cx.font=`800 ${Math.round(9*DPR)}px system-ui`;cx.textAlign="center";cx.textBaseline="middle";for(const c of list){if(c.t>t)break;const p=S2(c.x,c.y),r=6.5*DPR;cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fillStyle="#ffd166";cx.fill();cx.lineWidth=1.2*DPR;cx.strokeStyle='#0a1018';cx.stroke();cx.fillStyle='#0a1018';cx.fillText(String(c.n),p.x,p.y+.5*DPR);}cx.restore();}
 /* ---------- 절전: 화면이 바뀔 때만 테이블을 다시 그림 (공이 구를 때는 매 프레임, 1적구 고르기 깜박임은 약 20fps) ---------- */
 function needDraw(now){if(G.anim){DKEY='';return true;}
  const k=JSON.stringify([G.pos,G.obj,G.off,G.tx,G.ty,G.lv,G.dirMode,G.dir,G.phase,G.turn,G.cue,COACH,CO.key,CO.r?1:0,CO.timer?1:0,cv.width,cv.height,SC,ROT,CLOTH_SEL,GRID,CB]);
@@ -471,7 +472,7 @@ function newGame(){G.tok++;G.anim=null;G.last=null;G.prev=null;G.eq=false;const 
  banner('경기 시작','',1100);say('경기를 시작합니다. 빨간공 두 개를 맞히면 득점이에요.');setTimeout(()=>{if(G.phase==='aim')toast('초구 · 흰 공으로 빨간공 두 개를 맞히면 10점 · 노란공을 맞히면 파울',3200);},1200);setTimeout(()=>coachSuggest(),1300);firstGuide();}
 function canAim(){return G.turn==='me'&&G.phase==='aim'&&(G.obj>=0||G.dirMode)&&!G.anim;}
 function ui(){$('shot').disabled=!canAim();for(const id of ['nL','nR','bTipR'])$(id).disabled=$('shot').disabled;drawCard();readout();board();
- const mine=G.turn==='me'&&G.phase==='aim'&&!G.anim;$('bRep').style.display=mine&&G.last?'':'none';$('bRe').style.display=mine&&PRAC&&G.prev?'':'none';}
+ $('bPrac').classList.toggle('on',PRAC);const mine=G.turn==='me'&&G.phase==='aim'&&!G.anim;$('bRep').style.display=mine&&G.last?'':'none';$('bRe').style.display=mine&&PRAC&&G.prev?'':'none';}
 function readout(){const th=G.dirMode?'뱅크 <b>'+cushInfo().ko+'</b>':'두께 <b>'+(G.obj>=0?thKo(G.off):'—')+'</b>',tp='당점 <b>'+tipLb(G.tx,G.ty)+'</b>',pw='세기 <b>'+G.lv+'</b><br><b>'+pwKo(G.lv)+'</b>';
  if(readout.k===th+tp+pw)return;readout.k=th+tp+pw;$('lbTh').innerHTML=th;$('lbTip').innerHTML=tp;$('lbPw').innerHTML=pw;if(MODE==='B'){$('tbTh').innerHTML=th;$('tbTip').innerHTML=tp;$('tbPw').innerHTML=pw;}}
 
@@ -521,7 +522,8 @@ async function myShot(){if(!canAim())return;const tok=++G.tok;
   else if(k==='fin'){banner('쿠션입니다','',1400);say(`득점, ${P10(G.score[0])}점. 쿠션입니다. 마무리는 ${FIN_KO[G.fin]}이에요.`);msg(`<b>목표 도달</b> · 마무리 <b style="color:var(--gold)">${FIN_KO[G.fin]}</b>로 득점하면 승리`);}
   else{banner('득점! '+(j.nm||''),'',1200);const left=G.target[0]-G.score[0];say(`득점, ${P10(G.score[0])}점.${j.nm?' '+j.nm+'.':''}${left<=3?' '+left+'개 남았습니다.':''}`);msg('<b>득점</b>'+(j.nm?' · '+j.nm:'')+' · 계속 칩니다 · 1적구를 누르세요');}
   G.obj=-1;G.phase='aim';setTab('th');ui();coachSuggest();}
- else{if(PRAC){/* 연습 모드: AI는 쉬고 계속 내 차례 */banner(j.t,'no',1600,j.d);say(j.d+'.');G.run=0;G.inning++;G.obj=-1;G.phase='aim';board();setTab('th');ui();coachSuggest();return;}
+ else{if(j.foul&&G.score[0]>0){G.score[0]--;j.pen=true;j.d+=' · 10점 감점';}   /* 파울 = -10점 */
+  if(PRAC){/* 연습 모드: AI는 쉬고 계속 내 차례 */banner(j.t,'no',1600,j.d);say(j.d+'.');G.run=0;G.inning++;G.obj=-1;G.phase='aim';board();setTab('th');ui();coachSuggest();return;}
   banner(j.t,'no',1600,j.d);say(j.d+'. 노란공 차례예요.');msg(`<b style="color:#ffb4a0">${j.t}</b> · ${j.d}`);G.run=0;G.turn='ai';G.obj=-1;board();await sleep(1300);if(tok!==G.tok)return;aiTurn();}}
 /* ---------- AI 차례 ---------- */
 async function aiTurn(){if(G.phase==='over')return;const tok=++G.tok;G.turn='ai';G.cue=1;G.phase='ai';board();ui();
@@ -537,7 +539,8 @@ async function aiTurn(){if(G.phase==='over')return;const tok=++G.tok;G.turn='ai'
   else if(k==='fin'){banner('AI 쿠션입니다','ai',1300);say(`노란공 득점, ${P10(G.score[1])}점. 쿠션입니다.`);}
   else{banner('AI 득점','ai',1200);say(`노란공 득점, ${P10(G.score[1])}점.`);}
   await sleep(1200);if(tok!==G.tok)return;return aiTurn();}
- banner(j.foul?'AI 파울':'AI 실패','no',1400,j.d);say((j.foul?'노란공 파울. ':'노란공 실패. ')+'흰 공 차례예요.');G.run=0;G.inning++;G.turn='me';G.cue=0;G.obj=-1;G.phase='aim';
+ if(j.foul&&G.score[1]>0){G.score[1]--;j.pen=true;j.d+=' · 10점 감점';}   /* 파울 = -10점 */
+ banner(j.foul?'AI 파울':'AI 실패','no',1400,j.d);say((j.foul?'노란공 파울'+(j.pen?', 10점 감점. ':'. '):'노란공 실패. ')+'흰 공 차례예요.');G.run=0;G.inning++;G.turn='me';G.cue=0;G.obj=-1;G.phase='aim';
  if(G.my){G.off=G.my.off;G.tx=G.my.tx;G.ty=G.my.ty;G.lv=G.my.lv;}board();setTab('th');msg('<b>내 차례</b> · AI: '+j.d+' · 1적구(빨간공)를 누르세요');ui();coachSuggest();}
 /* 최적 샷 찾기(AI·코칭 공용): 두께·당점·세기를 쉬운 순서로 훑어 득점 + 키스 없음 + 흔들어도 잘 들어가는 샷. need = 마무리에 필요한 쿠션 수 */
 async function bestShot(cue,tok,allow,budget,slow,only,need){const pos=G.pos.map(p=>p.slice()),found=[],tips=[[0,.2],[0,0],[.2,.2],[-.2,.2],[0,.4],[0,-.3],[.3,0],[-.3,0],[.4,.3],[-.4,.3],[.3,-.3],[-.3,-.3],[0,-.5]];
@@ -673,7 +676,6 @@ function draw(now){requestAnimationFrame(draw);now=now||performance.now();if(!ne
   if(tt<.06){const u=clamp((tt+.42)/.42,0,1),back=u<.7?.08*u/.7:.08*(1-(u-.7)/.3);stick(An.F[0].p[An.cue],scrAng(An.shot.angle),.004+back,tt<0?1:Math.max(0,1-tt/.06));}}
  for(const i of [0,1,2,3])if(pos&&pos[i])ball(pos[i],i,1,!A&&G.phase!=='over'?(i!==G.cue&&i===G.obj&&!G.dirMode?'rgba(255,255,255,.85)':null):null);
  if(!A&&G.turn==='me'&&G.phase==='aim'&&G.obj<0&&!G.dirMode&&pos){pulse(pos[2],'#ff8a8a');pulse(pos[3],'#ff8a8a');}
- if(A&&G.anim&&G.anim.cz)czDraw(G.anim.cz,A.t);
  drawCardTick();}
 /* ===================== 조작 패널 — 테이블을 보면서 조정 (전체 화면 창 없음) =====================
    당점 판(수구 정면 · 연두 점) · 두께 판(1적구 가운데 고정 + 앞에 겹친 수구를 좌우로) · 세기 막대(10단계)
@@ -740,6 +742,7 @@ $('nCo').onclick=()=>coachSuggest(true,G.obj>=2&&!G.dirMode?G.obj:null);
 function coUi(){$('nCo').style.display=COACH?'':'none';}coUi();
 $('shot').onclick=()=>myShot();
 $('bRep').onclick=()=>replay();
+$('bPrac').onclick=()=>{togOpt('prac');hint(PRAC?'🎯 연습 모드 켬 · AI는 쉬고 혼자 칩니다':'연습 모드 끔 · AI 대전',1800);};
 /* 연습 모드: 방금 친 자리로 되돌려 다시 치기 */
 $('bRe').onclick=()=>{if(!PRAC||!G.prev||G.anim||G.turn!=='me'||G.phase!=='aim')return;G.tok++;G.pos=G.prev.pos.map(p=>p.slice());if('brk' in G)G.brk=!!G.prev.brk;G.dirMode=false;G.obj=-1;if(G.my){G.off=G.my.off;G.tx=G.my.tx;G.ty=G.my.ty;G.lv=G.my.lv;}CO.key='';ui();coachSuggest();};
 /* 테이블 터치: 빨간공 근처 = 1적구 고르기 · 빈 곳 = 뱅크샷 방향(누른 채 끌면 쿠션 지점이 따라 움직임) */
@@ -781,11 +784,11 @@ $('bSet').onclick=()=>{let aiH=G.aiH,me=G.target[0],fin=G.fin;
  <div class="lab">코칭 · 내 차례마다 AI가 최적 샷(두께·당점·세기)을 골라 주고, 조정하면 예상 궤적이 바로 바뀜</div><div class="seg" id="sCo"><button data-v="0" class="${COACH?'':'on'}">코칭 끄기</button><button data-v="1" class="${COACH?'on':''}">🎓 코칭 켜기</button></div>
  <div class="lab">테이블 색</div><div class="seg" id="sCloth">${Object.keys(CLOTH_KO).map(c=>`<button data-v="${c}" class="${CLOTH_SEL===c?'on':''}"><i class="sw" style="background:${CLOTH_KO[c][1]}"></i>${CLOTH_KO[c][0]}</button>`).join('')}</div>
  <div class="lab">격자 · 포인트(다이아몬드)를 잇는 점선</div><div class="seg" id="sGrid"><button data-v="0" class="${GRID?'':'on'}">격자 끄기</button><button data-v="1" class="${GRID?'on':''}">격자 켜기</button></div>
- <div class="lab">옵션 · 효과음 · 공 표시 보조(색 구분이 어려울 때) · 연습 모드(AI 쉬고 혼자 + ↩ 다시 치기)</div><div class="seg" id="sOpt"><button data-k="sfx" class="${SFX?'on':''}">🔔 효과음</button><button data-k="cb" class="${CB?'on':''}">◉ 공 표시</button><button data-k="prac" class="${PRAC?'on':''}">🎯 연습</button></div>
+ <div class="lab">옵션 · 효과음 · 공 표시 보조(색 구분이 어려울 때)</div><div class="seg" id="sOpt"><button data-k="sfx" class="${SFX?'on':''}">🔔 효과음</button><button data-k="cb" class="${CB?'on':''}">◉ 공 표시</button></div>
  <div class="lab">내 목표 점수(득점 1번 = 10점)</div><div class="seg" id="sMeT">${PTS.map(p=>`<button data-v="${p}" class="${me===p?'on':''}">${p*10}점</button>`).join('')}</div>
  <div class="lab">마무리 · 목표에 닿은 뒤 이 쿠션 수를 채운 득점으로 끝냄</div><div class="seg" id="sFin">${[0,1,3].map(f=>`<button data-v="${f}" class="${fin===f?'on':''}">${FIN_KO[f]}</button>`).join('')}</div>
  <table class="t"><tr><th>수지</th><th>AI가 치는 샷</th><th>겨냥 오차</th></tr>${PTS.map(p=>`<tr><td>${AI_LV[p].su} ${AI_LV[p].n}</td><td>${AI_LV[p].ok?AI_LV[p].ok.join(' · '):'모든 샷'}</td><td>±${AI_LV[p].ea}°</td></tr>`).join('')}</table>
- <p class="small muted">나는 흰 공, AI는 노란공 · 초구는 내가 칩니다. 빨간공 두 개를 맞히면 10점을 얻고 계속 치고, 실패하거나 상대 공을 맞히면(파울) 차례가 넘어갑니다.</p>
+ <p class="small muted">나는 흰 공, AI는 노란공 · 초구는 내가 칩니다. 빨간공 두 개를 맞히면 10점을 얻고 계속 치고, 실패하면 차례가 넘어가고, 상대 공을 맞히면 파울로 10점이 깎이고 차례가 넘어갑니다.</p>
  ${statHtml()}
  <button class="big" id="bStart">이 설정으로 새 경기</button>`);
  draw2();const wire=()=>{const seg=(id,f)=>{$(id).onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;f(+b.dataset.v);draw2();wire();};};
